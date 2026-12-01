@@ -1,0 +1,176 @@
+// Демонстрационная модель месторождения Восточный Молдабек (пилот ЦД ЭМГ).
+// Число скважин — из ИИ-карты KMG Digital (ИСУ 371 из 372 добывающих, 61 нагнетательная, 27 датчиков давления,
+// расходомеры на 45 из 61 нагнетательной). Расположение, замеры и состояния — демонстрационные.
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export const FIELD = {
+  name: 'Восточный Молдабек',
+  short: 'В. Молдабек',
+  ngdu: 'НГДУ «Кайнармунайгаз»',
+  dzo: 'АО «Эмбамунайгаз»',
+  // габариты блока сцены (условные единицы)
+  W: 168, D: 112, H: 46,
+  reservoirTop: -27, reservoirBot: -35,
+};
+
+// Кровля продуктивного пласта: пологая антиклиналь
+export function resTop(x, z) {
+  const r = (x / 78) ** 2 + (z / 50) ** 2;
+  return FIELD.reservoirTop + 4.2 * (1 - Math.min(r, 1.6)) + 0.8 * Math.sin(x * 0.07) * Math.cos(z * 0.09);
+}
+export function resBot(x, z) {
+  return resTop(x, z) - 6.5 - 0.8 * Math.cos(x * 0.05 + z * 0.04);
+}
+// Нефтенасыщенность: выше в своде, ниже у нагнетательных рядов
+export function soil(x, z) {
+  const r = (x / 78) ** 2 + (z / 50) ** 2;
+  return Math.max(0.08, Math.min(0.92, 0.85 - 0.55 * r + 0.08 * Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13)));
+}
+
+const R = rng(20261201);
+const inField = (x, z) => (x / 74) ** 2 + (z / 46) ** 2 < 1;
+
+function build() {
+  // Кандидаты на сетке с шагом ~5.6 и сдвигом рядов
+  const pts = [];
+  const step = 5.2;
+  let row = 0;
+  for (let z = -48; z <= 48; z += step * 0.87, row++) {
+    for (let x = -78; x <= 78; x += step) {
+      const xx = x + (row % 2 ? step / 2 : 0) + (R() - 0.5) * 1.4;
+      const zz = z + (R() - 0.5) * 1.4;
+      if (inField(xx, zz)) pts.push({ x: xx, z: zz, row, col: Math.round((x + 78) / step) });
+    }
+  }
+  pts.sort((a, b) => ((a.x / 74) ** 2 + (a.z / 46) ** 2) - ((b.x / 74) ** 2 + (b.z / 46) ** 2));
+  const chosen = pts.slice(0, 433);
+  // Нагнетательные — рядами (законтурное и внутриконтурное заводнение)
+  chosen.forEach((p) => { p.score = ((p.row % 4 === 0) && (p.col % 3 === 0) ? 1 : 0) + ((p.x / 74) ** 2 + (p.z / 46) ** 2 > 0.82 ? 0.6 : 0) + R() * 0.3; });
+  const byScore = [...chosen].sort((a, b) => b.score - a.score);
+  const inj = new Set(byScore.slice(0, 61));
+
+  const wells = [];
+  let np = 0, ni = 0;
+  chosen.sort((a, b) => a.x - b.x || a.z - b.z);
+  chosen.forEach((p, i) => {
+    const isInj = inj.has(p);
+    const num = String(101 + i);
+    const so = soil(p.x, p.z);
+    const w = {
+      id: 'w' + num, num, x: p.x, z: p.z, type: isInj ? 'inj' : 'prod',
+      top: resTop(p.x, p.z), bot: resBot(p.x, p.z),
+      isu: !isInj, pressure: false, flowmeter: false,
+    };
+    if (isInj) {
+      ni++;
+      w.qInj = Math.round(60 + R() * 140);
+      w.status = R() < 0.05 ? 'stop' : 'work';
+    } else {
+      np++;
+      w.gno = R() < 0.78 ? 'ШГН' : 'УЭЦН';
+      w.qL = Math.round((w.gno === 'УЭЦН' ? 38 : 9) + R() * (w.gno === 'УЭЦН' ? 40 : 22));
+      w.wc = Math.round(100 * Math.min(0.97, 0.98 - so * 0.42 + (R() - 0.5) * 0.08));
+      w.qO = +(w.qL * (1 - w.wc / 100) * 0.87).toFixed(1);
+      const r = R();
+      w.status = r < 0.065 ? 'stop' : r < 0.09 ? 'repair' : 'work';
+    }
+    wells.push(w);
+  });
+  // ИСУ: 371 из 372 добывающих; датчики давления — 27; расходомеры — 45 из 61
+  const prods = wells.filter((w) => w.type === 'prod');
+  prods[R() * prods.length | 0].isu = false;
+  const pr = [...prods].sort(() => R() - 0.5);
+  pr.slice(0, 27).forEach((w) => { w.pressure = true; });
+  const injs = wells.filter((w) => w.type === 'inj');
+  [...injs].sort(() => R() - 0.5).slice(0, 45).forEach((w) => { w.flowmeter = true; });
+
+  // АГЗУ: 16 узлов по сетке, скважины — к ближайшему
+  const agzu = [];
+  const gx = [-55, -27, 1, 29, 57], gz = [-26, 0, 26];
+  let k = 1;
+  for (const z of gz) for (const x of gx) {
+    if (!inField(x * 0.98, z * 0.98) && !(Math.abs(x) < 60)) continue;
+    agzu.push({ id: 'agzu' + k, name: 'АГЗУ-' + k, x: x + (R() - 0.5) * 4, z: z + (R() - 0.5) * 4 });
+    k++;
+  }
+  agzu.push({ id: 'agzu' + k, name: 'АГЗУ-' + k, x: -66, z: 8 });
+  for (const w of wells) {
+    if (w.type !== 'prod') continue;
+    let best = null, bd = 1e9;
+    for (const a of agzu) { const d = (a.x - w.x) ** 2 + (a.z - w.z) ** 2; if (d < bd) { bd = d; best = a; } }
+    w.agzu = best.id;
+  }
+  const dns = { id: 'dns1', name: 'ДНС-1', x: -4, z: 5 };
+  const kns = { id: 'kns1', name: 'КНС-1', x: -26, z: 16 };
+  const upn = { id: 'upn', name: 'На УПН', x: 92, z: 5 };
+  // ВРП для нагнетательных
+  const vrp = [
+    { id: 'vrp1', name: 'ВРП-1', x: -44, z: -30 }, { id: 'vrp2', name: 'ВРП-2', x: 44, z: -30 },
+    { id: 'vrp3', name: 'ВРП-3', x: -44, z: 32 }, { id: 'vrp4', name: 'ВРП-4', x: 44, z: 32 },
+  ];
+  for (const w of wells) {
+    if (w.type !== 'inj') continue;
+    let best = null, bd = 1e9;
+    for (const a of vrp) { const d = (a.x - w.x) ** 2 + (a.z - w.z) ** 2; if (d < bd) { bd = d; best = a; } }
+    w.vrp = best.id;
+  }
+  return { wells, agzu, dns, kns, upn, vrp, np, ni };
+}
+
+export const GEO = build();
+export const WELL = Object.fromEntries(GEO.wells.map((w) => [w.id, w]));
+export const NODE = Object.fromEntries([...GEO.agzu, GEO.dns, GEO.kns, GEO.upn, ...GEO.vrp].map((n) => [n.id, n]));
+
+// Скважины сюжета: подбираем добывающие скважины с нужными свойствами и закрепляем номера
+function pick(pred, prefer) {
+  const c = GEO.wells.filter((w) => w.type === 'prod' && !w.story && pred(w));
+  c.sort(prefer);
+  return c[0];
+}
+function setNum(w, num, patch) {
+  delete WELL[w.id];
+  w.num = num; w.id = 'w' + num; w.story = true;
+  Object.assign(w, patch);
+  WELL[w.id] = w;
+  return w;
+}
+// Герой сценария: УЭЦН недалеко от свода, на АГЗУ-7
+const hero = pick((w) => Math.abs(w.x - 30) < 8 && Math.abs(w.z + 17) < 6, (a, b) => Math.abs(a.x - 30) + Math.abs(a.z + 17) - Math.abs(b.x - 30) - Math.abs(b.z + 17));
+setNum(hero, '2117', { gno: 'УЭЦН', qL: 52, wc: 86, qO: 6.3, status: 'alarm', pressure: true });
+setNum(pick((w) => w.x < -20 && w.z > 5, (a, b) => a.x - b.x), '1342', { gno: 'УЭЦН', qL: 41, wc: 88, qO: 4.3, status: 'repair' });
+setNum(pick((w) => w.x > 35 && w.z > 10, (a, b) => b.z - a.z), '1088', { gno: 'ШГН', qL: 14, wc: 84, qO: 1.9, status: 'repair' });
+setNum(pick((w) => w.x < -30 && w.z < -15, (a, b) => a.z - b.z), '1405', { gno: 'ШГН', qL: 12, wc: 90, qO: 1.0, status: 'repair' });
+setNum(pick((w) => w.x > 5 && w.x < 20 && w.z > 15, (a, b) => a.x - b.x), '1305', { gno: 'ШГН', qL: 18, wc: 83, qO: 2.6, status: 'warn' });
+// Несколько скважин с отклонениями режима для картины мониторинга
+let nWarn = 0;
+for (const w of GEO.wells) {
+  if (w.type === 'prod' && !w.story && w.status === 'work' && nWarn < 11 && (Number(w.num) * 7) % 31 === 3) { w.status = 'warn'; nWarn++; }
+}
+// Новая горизонтальная скважина в бурении (ЦД скважины)
+export const NEW_WELL = { id: 'w4521', num: '4521', type: 'drill', x: 46, z: -18, top: resTop(46, -18), bot: resBot(46, -18), status: 'drill', horiz: { len: 26, az: -0.35 } };
+WELL[NEW_WELL.id] = NEW_WELL;
+
+export const HERO = WELL.w2117;
+
+export function fieldStats() {
+  const p = GEO.wells.filter((w) => w.type === 'prod');
+  const work = p.filter((w) => w.status === 'work' || w.status === 'warn' || w.status === 'alarm');
+  return {
+    prod: p.length, inj: GEO.wells.filter((w) => w.type === 'inj').length,
+    work: work.length,
+    repair: p.filter((w) => w.status === 'repair').length,
+    stop: p.filter((w) => w.status === 'stop').length,
+    warn: p.filter((w) => w.status === 'warn' || w.status === 'alarm').length,
+    qO: Math.round(work.reduce((s, w) => s + w.qO, 0)),
+    qL: Math.round(work.reduce((s, w) => s + w.qL, 0)),
+  };
+}
