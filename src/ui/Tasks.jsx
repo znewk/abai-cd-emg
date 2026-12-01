@@ -7,6 +7,7 @@ import { nodeOf, runsOfRole } from '../engine/exec.js';
 import { go } from '../router.js';
 import { RunList } from './Home.jsx';
 import { titleFor } from './forms.jsx';
+import { hasAiOut } from './aiout.jsx';
 
 export function dueOf(tok, node) {
   const norm = node.type === 'manualTask' ? 24 : 8;
@@ -26,7 +27,7 @@ export function TaskRow({ t, showRole }) {
   const due = dueOf(tok, node);
   const over = s.clock > due;
   const fw = fromWhom(run, tok);
-  const ai = aiOf(run.proc, node.code).filter((a) => isSpr() || ['prod', 'test'].includes(a.st.key));
+  const ai = isSpr() ? aiOf(run.proc, node.code) : (hasAiOut(run.chain, run.proc, node.code) ? [1] : []);
   return (
     <div class="task" onClick={() => go(`/task/${run.id}/${node.id}`)}>
       {showRole ? <Avatar role={node.role} s={36} /> : <span class={`ticon ${node.type === 'manualTask' ? 'manual' : ''}`}><Icon n={node.type === 'manualTask' ? 'hand' : 'doc'} /></span>}

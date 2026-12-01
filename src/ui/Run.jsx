@@ -8,7 +8,8 @@ import { go } from '../router.js';
 import { objOf, CHAINS } from '../data/story.js';
 import { chainStages } from './chain.js';
 import { Field3D } from './Field3D.jsx';
-import { Steps } from './Task.jsx';
+import { Steps, StatusTrail } from './Task.jsx';
+import { titleFor } from './forms.jsx';
 import { WELL } from '../data/field.js';
 
 export function collect(s, scopeRef, futureLimit = 80) {
@@ -72,9 +73,9 @@ export function RouteMap({ items, s }) {
   );
 }
 
-function Stages() {
+function Stages({ chainId }) {
   const s = st.value;
-  const c = chainStages(s);
+  const c = chainStages(s, chainId);
   return (
     <div class="grid" style={{ gridTemplateColumns: `repeat(${c.total}, 1fr)`, gap: 10 }}>
       {c.stages.map((x, i) => (
@@ -109,12 +110,13 @@ function Docs({ items }) {
 
 export function RunPage({ id, chain }) {
   const s = st.value;
-  const run = chain ? Object.values(s.runs).find((r) => r.chain === chain && r.proc === 'Д2') : s.runs[id];
+  const run = chain ? Object.values(s.runs).find((r) => r.chain === chain && r.proc === CHAINS[chain].main) : s.runs[id];
   const items = useMemo(() => (run ? collect(s, run.chain ? { chain: run.chain } : { id: run.id }) : []), [s, run && run.id]);
   if (!run) return <div class="page"><Empty>Процесс не найден</Empty></div>;
   const o = objOf(run.obj);
   const w = WELL[run.obj];
   const ch = run.chain && CHAINS[run.chain];
+  const chainLabel = run.chain === 'C1' ? 'Р4 → Б3 → Р4' : 'Д2 → Д4 → Б3';
   const doneN = items.filter((x) => x.kind === 'done').length;
   const first = items.find((x) => x.kind === 'done');
   const last = [...items].reverse().find((x) => x.kind === 'done');
@@ -123,16 +125,32 @@ export function RunPage({ id, chain }) {
       <div class="ph">
         <div class="grow">
           <div class="row wrap" style={{ gap: 8, marginBottom: 8 }}>
-            {ch ? <Spr><Badge tone="ai">сквозной сценарий · Д2 → Д4 → Б3</Badge></Spr> : <Badge tone="info">{isSpr() ? `${run.proc} · ` : ''}{procName(run.proc)}</Badge>}
+            {ch ? <Spr><Badge tone="ai">сквозной сценарий · {chainLabel}</Badge></Spr> : <Badge tone="info">{isSpr() ? `${run.proc} · ` : ''}{procName(run.proc)}</Badge>}
             <Badge tone={run.status === 'done' ? 'ok' : 'line'}>{run.status === 'done' ? 'завершён' : 'в работе'}</Badge>
           </div>
           <h1>{ch ? ch.title : run.title}</h1>
-          <div class="lead">{ch ? ch.lead : `${o.name} · ${o.sub}`}</div>
+          <div class="lead">{ch && isSpr() ? ch.lead : `${o.name} · ${o.sub}`}</div>
         </div>
         {first && last && <div class="small mu" style={{ textAlign: 'right' }}>выполнено шагов: <b class="num" style={{ color: '#0e1c33' }}>{doneN}</b><br />{fmtWhen(first.t, s.clock)} — {fmtWhen(last.t, s.clock)} · {fmtDur(last.t - first.t)}</div>}
       </div>
-      {ch && <div style={{ marginBottom: 18 }}><Stages /></div>}
-      <Card title="Маршрут процесса" sub={isSpr() ? 'Кто и в каком порядке выполняет шаги: выполненные, текущие и следующие по регламенту TO-BE' : 'Кто и в каком порядке выполняет шаги'} style={{ marginBottom: 18 }}>
+      {ch && <div style={{ marginBottom: 18 }}><Stages chainId={run.chain} /></div>}
+      {(() => {
+        const mine = run.tokens.filter((k) => !k.join && !k.wait).map((k) => nodeOf(run.proc, k.n)).filter((n) => n && n.role === role.value);
+        if (!mine.length) return null;
+        return (
+          <section class="card actcard" style={{ marginBottom: 18 }}>
+            <div class="acthd" style={{ borderRadius: 'var(--r)', borderBottom: 0, alignItems: 'center' }}>
+              <span class="ticon"><Icon n="hand" /></span>
+              <div class="grow">
+                <div class="xs mu b" style={{ textTransform: 'uppercase', letterSpacing: '.05em' }}>Требуется от вас</div>
+                {mine.map((n) => <div style={{ fontSize: 17, fontWeight: 650, marginTop: 2 }}>{titleFor(run, n, s)}</div>)}
+              </div>
+              {mine.map((n) => <Btn kind="primary" size="lg" icon="arrow" href={`#/task/${run.id}/${n.id}`}>Открыть поручение</Btn>)}
+            </div>
+          </section>
+        );
+      })()}
+      {isSpr() && <Card title="Маршрут процесса" sub="Кто и в каком порядке выполняет шаги: выполненные, текущие и следующие по регламенту TO-BE" style={{ marginBottom: 18 }}>
         <RouteMap items={items} s={s} />
         <div class="row wrap small mu" style={{ gap: 16, marginTop: 10 }}>
           <span class="row gap6"><span class="rstep done" style={{ width: 22, minHeight: 14, padding: 0 }} />выполнено</span>
@@ -140,9 +158,10 @@ export function RunPage({ id, chain }) {
           <span class="row gap6"><span class="rstep next" style={{ width: 22, minHeight: 14, padding: 0 }} />далее</span>
           <span class="row gap6"><Icon n="gear" s={14} />шаг выполняет система</span>
         </div>
-      </Card>
+      </Card>}
       <div class="grid g21">
-        <Card title="История и следующие шаги"><Steps run={run} s={s} /></Card>
+        {isSpr() ? <Card title="История и следующие шаги"><Steps run={run} s={s} /></Card>
+          : <Card title="Статус и журнал"><StatusTrail run={run} s={s} limit={30} /></Card>}
         <div class="col" style={{ gap: 18 }}>
           {w && <Card title={o.name} sub={o.sub} right={<Link to={`/object/${w.id}`} class="btn ghost sm">Карточка</Link>}><Field3D mode="well" focus={w.id} height={260} legend={false} hint={false} /></Card>}
           <Card title="Документы процесса"><Docs items={items} /></Card>

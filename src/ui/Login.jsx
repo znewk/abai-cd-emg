@@ -3,7 +3,7 @@ import { Logo, Icon } from './icons.jsx';
 import { Avatar } from './kit.jsx';
 import { ROLES, ROLE_ORDER, TWINS, TWIN_ORDER } from '../data/catalog.js';
 import { st, setRole } from '../state.js';
-import { tasksFor } from '../engine/exec.js';
+import { inboxFor } from '../data/works.js';
 import { go } from '../router.js';
 
 export function Login() {
@@ -33,7 +33,7 @@ export function Login() {
         </div>
         <div class="lst">
           {ROLE_ORDER.map((k) => {
-            const n = tasksFor(s, k).length;
+            const n = inboxFor(s, k).length;
             const r = ROLES[k];
             return (
               <button class="role" onClick={() => { setRole(k); go('/'); }}>
@@ -43,7 +43,7 @@ export function Login() {
                   <div class="o">{r.org}</div>
                   <div class="d">{r.desc}</div>
                 </div>
-                {n > 0 && <span class="n">{n} {n === 1 ? 'задача' : n < 5 ? 'задачи' : 'задач'}</span>}
+                {n > 0 && <span class="n">{n} {n === 1 ? 'поручение' : n < 5 ? 'поручения' : 'поручений'}</span>}
               </button>
             );
           })}

@@ -2,6 +2,7 @@ import { useState, useMemo } from 'preact/hooks';
 import { Card, Badge, Btn, Avatar, RoleTag, SysChip, DocChip, Link, fmtWhen, fmtDur, Empty, Spr, isSpr } from './kit.jsx';
 import { Icon } from './icons.jsx';
 import { formFor, Options, AiBlock, AutoResults, titleFor } from './forms.jsx';
+import { aiOut } from './aiout.jsx';
 import { ROLES, procName, stepSystems, aiOf, isAuto, PROC } from '../data/catalog.js';
 import { nodeOf, predict, tasksFor } from '../engine/exec.js';
 import { st, role, completeTask, toast, setRole } from '../state.js';
@@ -64,6 +65,57 @@ export function Steps({ run, s, upto = 5, compact }) {
   );
 }
 
+// Статус шага для пользователя: что сейчас происходит с работой
+export function statusOf(n) {
+  const t = (n.title || '').toLowerCase();
+  if (/согласов|утвержд|рассмотр|приемк|приёмк/.test(t)) return 'На согласовании';
+  if (/экспертиз/.test(t)) return 'На экспертизе';
+  if (n.type === 'manualTask' || /выполнение|исполнение|проведение/.test(t)) return 'Выполняются работы';
+  if (/контрол|мониторинг/.test(t)) return 'На контроле';
+  return 'В работе';
+}
+
+// Статус и журнал движения работы — без схемы процесса и будущих шагов
+export function StatusTrail({ run, s, limit = 8, journalOnly = false }) {
+  const scope = run.chain ? Object.values(s.runs).filter((r) => r.chain === run.chain) : [run];
+  const cur = scope.flatMap((r) => (r.status === 'active' ? r.tokens.filter((k) => !k.join).map((k) => ({ r, k, n: nodeOf(r.proc, k.n) })) : []));
+  const done = scope.flatMap((r) => r.hist.filter((h) => h.code).map((h) => ({ r, h, n: nodeOf(r.proc, h.n) }))).sort((a, b) => b.h.t - a.h.t);
+  const shown = done.slice(0, limit);
+  return (
+    <div class="col" style={{ gap: 12 }}>
+      {!journalOnly && <div class="col" style={{ gap: 8 }}>
+        {cur.length === 0 && <div class="row"><Badge tone="ok">Завершено</Badge></div>}
+        {cur.map((x) => (
+          <div class="row" style={{ alignItems: 'flex-start' }}>
+            <Avatar role={x.n.role} s={28} />
+            <div class="grow">
+              <div class="b small">{x.k.wait ? 'Ожидает' : statusOf(x.n)} · {ROLES[x.n.role]?.name}</div>
+              <div class="xs mu">{x.k.wait ? x.k.wait.label : titleFor(x.r, x.n, s)} · с {fmtWhen(x.k.t, s.clock)}</div>
+            </div>
+          </div>
+        ))}
+      </div>}
+      <div>
+        {!journalOnly && <div class="xs mu b" style={{ textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 }}>Журнал</div>}
+        {done.length === 0 && <div class="xs mu">Записей пока нет</div>}
+        {shown.map((x) => {
+          const auto = isAuto(x.n) || x.n.role === 'ext';
+          return (
+            <div class="row" style={{ alignItems: 'flex-start', padding: '5px 0', borderTop: '1px solid #eef2f7' }}>
+              <Icon n={auto ? 'gear' : 'check'} s={14} c={auto ? '#6a7990' : '#128458'} style={{ marginTop: 2 }} />
+              <div class="grow">
+                <div class="small">{titleFor(x.r, x.n, s)}</div>
+                <div class="xs mu">{auto ? 'Система' : ROLES[x.h.by || x.n.role]?.name} · {fmtWhen(x.h.t, s.clock)}</div>
+              </div>
+            </div>
+          );
+        })}
+        {done.length > limit && <div class="xs mu" style={{ marginTop: 4 }}>и ещё {done.length - limit} записей</div>}
+      </div>
+    </div>
+  );
+}
+
 export function Regulation({ run, node }) {
   const sy = stepSystems(node);
   return (
@@ -84,13 +136,14 @@ export function Task({ runId, nodeId }) {
   const run = s.runs[runId];
   if (!run) return <div class="page"><Empty>Процесс не найден</Empty></div>;
   const node = nodeOf(run.proc, nodeId);
+  if (!node) return <div class="page"><Empty>Поручение не найдено — откройте его из входящих</Empty></div>;
   const tok = run.tokens.find((k) => k.n === nodeId && !k.join);
   const mine = tok && !tok.wait && node.role === role.value;
   const ctxBase = { run, node, s, v: v || {} };
   const f0 = formFor(ctxBase);
   const vals = v || f0.init || {};
   const f = formFor({ ...ctxBase, v: vals });
-  const set = (k, x) => setV({ ...vals, [k]: x });
+  const set = (k, x) => setV(typeof k === 'object' ? { ...vals, ...k } : { ...vals, [k]: x });
   const o = objOf(run.obj);
   const w = WELL[run.obj];
 
@@ -110,7 +163,7 @@ export function Task({ runId, nodeId }) {
         role: nr,
         title: `Задача передана: ${ROLES[nr]?.name}`,
         text: `${titleFor(next.r, next.n, after)} · ${next.r.title}`,
-        actionLabel: nr === role.value ? 'Открыть задачу' : `Войти как ${ROLES[nr]?.short}`,
+        actionLabel: nr === role.value || !isSpr() ? 'Открыть задачу' : `Войти как ${ROLES[nr]?.short}`,
         action: () => { setRole(nr); go(`/task/${next.r.id}/${next.n.id}`); },
         ms: 14000,
       });
@@ -124,7 +177,7 @@ export function Task({ runId, nodeId }) {
       if (waiting) {
         const nr = waiting.n.role;
         toast({ role: nr, title: nr === role.value ? 'Шаг выполнен · следующая задача у вас' : `Шаг выполнен · процесс ждёт: ${ROLES[nr]?.name}`, text: `${titleFor(waiting.r, waiting.n, after)}${wt ? ` · параллельно: ${wt.toLowerCase()}` : ''}`,
-          actionLabel: nr === role.value ? 'Открыть задачу' : `Войти как ${ROLES[nr]?.short}`, action: () => { setRole(nr); go(`/task/${waiting.r.id}/${waiting.n.id}`); }, ms: 14000 });
+          actionLabel: nr === role.value || !isSpr() ? 'Открыть задачу' : `Войти как ${ROLES[nr]?.short}`, action: () => { setRole(nr); go(`/task/${waiting.r.id}/${waiting.n.id}`); }, ms: 14000 });
       } else {
         toast({ role: role.value, title: 'Шаг выполнен', text: r0.status === 'done' ? 'Процесс завершён' : 'Процесс продолжен системой', ms: 6000 });
       }
@@ -162,16 +215,18 @@ export function Task({ runId, nodeId }) {
             if (typeof body === 'function') body = body(set, vals);
             if (b.auto) { body = <AutoResults run={run} s={s} />; if (!run.hist.some((h) => h.code && (h.auto || h.ext))) return null; }
             if (b.ai || b.aiFrom) {
-              const refs = b.ai ? aiOf(run.proc, node.code).map((a) => ({ a, proc: run.proc, code: node.code }))
-                : b.aiFrom.flatMap(([p, c]) => aiOf(p, c).map((a) => ({ a, proc: p, code: c })));
-              const vis = refs.filter((x) => isSpr() || ['prod', 'test'].includes(x.a.st.key));
+              const refs = b.ai ? aiOf(run.proc, node.code).map((a) => ({ a, proc: run.proc, code: node.code, chain: run.chain }))
+                : b.aiFrom.flatMap(([p, c]) => aiOf(p, c).map((a) => ({ a, proc: p, code: c, chain: run.chain })));
+              // В рабочем режиме — только ИИ с результатом по объекту; описания моделей — в «Справке»
+              const vis = refs.filter((x) => isSpr() || aiOut(x.chain, x.proc, x.code, x.a.code));
               if (!vis.length) return null;
               refs.length = 0; refs.push(...vis);
               body = <AiBlock refs={refs} />;
             }
-            return <div class="fblock"><h4><Icon n={b.icon || 'doc'} s={15} />{b.h}</h4>{body}</div>;
+            const h = (b.ai || b.aiFrom) && !isSpr() ? 'Результат ИИ' : b.h;
+            return <div class="fblock"><h4><Icon n={b.icon || 'doc'} s={15} />{h}</h4>{body}</div>;
           })}
-          {f.decisionItems && (
+          {mine && f.decisionItems && (
             <div class="fblock"><h4><Icon n="flow" s={15} />Решение · {f.decisionGw.name}</h4>
               <Options value={vals.dec} onChange={(x) => set('dec', x)} items={f.decisionItems} />
             </div>
@@ -187,18 +242,24 @@ export function Task({ runId, nodeId }) {
           ) : (
             <div class="actbar">
               {tok && tok.wait && <span class="small"><Icon n="clock" s={15} /> {tok.wait.label}</span>}
-              {tok && !tok.wait && <><span class="small">Задача у роли <b>{ROLES[node.role]?.name}</b></span><Btn kind="soft" size="sm" onClick={() => setRole(node.role)}>Войти как {ROLES[node.role]?.short}</Btn></>}
-              {!tok && <span class="small">Шаг выполнен. <Link to={`/run/${run.id}`}>Открыть ход процесса</Link></span>}
+              {tok && !tok.wait && <><span class="small">{statusOf(node)} · <b>{ROLES[node.role]?.name}</b></span><Spr><Btn kind="soft" size="sm" onClick={() => setRole(node.role)}>Войти как {ROLES[node.role]?.short}</Btn></Spr></>}
+              {!tok && <span class="small">{isAuto(node) ? 'Выполнено системой' : `Выполнено · ${ROLES[doneH?.by || node.role]?.name || ''}`}{doneH ? `, ${fmtWhen(doneH.t, s.clock)}` : ''}. <Link to={`/run/${run.id}`}>Статус работы</Link></span>}
             </div>
           )}
         </div>
         <div class="col" style={{ gap: 18 }}>
           <Card title={o.name} sub={o.sub} right={w && <Link to={`/object/${w.id}`} class="btn ghost sm">Карточка</Link>}>
-            {w && w.type !== 'inj' && <Field3D mode="well" focus={w.id} height={200} legend={false} hint={false} labels={false} nav={false} />}
+            {w && w.type !== 'inj' && <Field3D mode="well" focus={w.id} height={230} legend={false} hint={false} labels={false} />}
           </Card>
-          <Card title="Ход процесса" sub={run.chain && isSpr() ? 'Сквозной сценарий: Д2 → Д4 → Б3' : run.title} right={<Link to={`/run/${run.id}`} class="btn ghost sm">Подробно</Link>}>
-            <Steps run={run} s={s} compact upto={4} />
-          </Card>
+          {isSpr() ? (
+            <Card title="Ход процесса" sub={run.chain ? `Сквозной сценарий: ${run.chain === 'C1' ? 'Р4 → Б3 → Р4' : 'Д2 → Д4 → Б3'}` : run.title} right={<Link to={`/run/${run.id}`} class="btn ghost sm">Подробно</Link>}>
+              <Steps run={run} s={s} compact upto={4} />
+            </Card>
+          ) : (
+            <Card title="Статус работы" sub={run.title} right={<Link to={`/run/${run.id}`} class="btn ghost sm">Подробно</Link>}>
+              <StatusTrail run={run} s={s} limit={5} />
+            </Card>
+          )}
           <Spr><Card title="Шаг по регламенту"><Regulation run={run} node={node} /></Card></Spr>
         </div>
       </div>

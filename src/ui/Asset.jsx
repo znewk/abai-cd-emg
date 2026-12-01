@@ -10,6 +10,7 @@ import { nodeOf } from '../engine/exec.js';
 import { GEO, WELL, FIELD, fieldStats, NEW_WELL } from '../data/field.js';
 import { objOf, OBJ, heroDaily, heroAfter } from '../data/story.js';
 import { RunList } from './Home.jsx';
+import { p4State } from './chain.js';
 import { go } from '../router.js';
 
 const GIVES = {
@@ -40,9 +41,12 @@ export function TwinPage({ id }) {
   const s = st.value;
   const T = id === 'data' ? { ...DATA_LAYER, icon: 'data', color: '#128458', owner: 'Служба данных ЦИО · КМГИ', procs: ['Д1'] } : TWINS[id];
   const [focus, setFocus] = useState(id === 'well' ? 'w4521' : 'w2117');
-  const [view, setView] = useState(VIEW[id]);
+  const [view, setView] = useState(id === 'plast' ? 'blk' : VIEW[id]);
+  const [layer, setLayer] = useState(id === 'plast' ? 'pres' : 'sat');
+  const [cellsOn, setCellsOn] = useState(id === 'plast');
   const withWells = id === 'well' || id === 'prod';
   const pickWell = (wid) => {
+    if (!WELL[wid]) { if (!wid.startsWith('cell:')) go(wid === 'blk3' ? '/object/blk3' : '/field?sel=' + wid); return; }
     setFocus(wid); setView('well');
     const m = document.querySelector('.main'); if (m) m.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -58,7 +62,7 @@ export function TwinPage({ id }) {
       <div class="twinhero" style={{ marginBottom: 18 }}>
         <Card pad0>
           <div style={{ padding: 14 }}>
-            <Field3D mode={view} focus={focus} height={500} onPick={withWells ? pickWell : undefined}>
+            <Field3D mode={view} focus={focus} height={500} onPick={withWells ? pickWell : undefined} layer={layer} presK={p4State(s).k} cells={cellsOn}>
               {id === 'well' && <div class="tabs">
                 <button class={view === 'well' && focus === 'w4521' ? 'on' : ''} onClick={() => { setFocus('w4521'); setView('well'); }}>Бурение · скв. 4521</button>
                 <button class={view === 'well' && focus === 'w2117' ? 'on' : ''} onClick={() => { setFocus('w2117'); setView('well'); }}>Ремонт · скв. 2117</button>
@@ -68,17 +72,22 @@ export function TwinPage({ id }) {
                 <button class={view === 'prod' ? 'on' : ''} onClick={() => setView('prod')}>Весь фонд</button>
                 {view === 'well' && <button class="on">скв. {WELL[focus]?.num}</button>}
               </div>}
+              {id === 'plast' && <>
+                <div class="tabs"><button class={view === 'blk' ? 'on' : ''} onClick={() => setView('blk')}>Блок 3</button><button class={view === 'plast' ? 'on' : ''} onClick={() => setView('plast')}>Весь пласт</button></div>
+                <div class="tabs"><button class={layer === 'pres' ? 'on' : ''} onClick={() => setLayer('pres')}>Изобары</button><button class={layer === 'sat' ? 'on' : ''} onClick={() => setLayer('sat')}>Нефтенасыщенность</button></div>
+                <div class="tabs"><button class={cellsOn ? 'on' : ''} onClick={() => setCellsOn(!cellsOn)}>Ячейки заводнения</button></div>
+              </>}
               {withWells && view === 'well' && <a class="btn sm" href={`#/object/${focus}`} style={{ background: 'rgba(255,255,255,.92)' }}>Карточка скв. {WELL[focus]?.num}</a>}
             </Field3D>
           </div>
         </Card>
         <div class="col" style={{ gap: 14 }}>
           <div class="grid g2" style={{ gap: 12 }}>{twinKpis(id, s).map((k) => <Kpi {...k} />)}</div>
-          <Card title="Что даёт двойник">
+          <Spr><Card title="Что даёт двойник">
             <div class="col" style={{ gap: 9 }}>
               {GIVES[id].map((g) => <div class="row" style={{ alignItems: 'flex-start' }}><Icon n="check" s={18} c="#128458" w={2.2} /><span style={{ fontSize: 14.5 }}>{g}</span></div>)}
             </div>
-          </Card>
+          </Card></Spr>
         </div>
       </div>
       {withWells && (
@@ -258,7 +267,7 @@ export function ObjectsPage() {
         <Card title="Модели, программы и объекты" pad0>
           <div class="list" style={{ marginTop: 8 }}>
             {others.map((o) => (
-              <div class="li click" onClick={() => { const rr = runsOf(o.id)[0]; if (rr) go('/run/' + rr.id); }}>
+              <div class="li click" onClick={() => { if (o.kind === 'block') { go('/object/blk3'); return; } const rr = runsOf(o.id)[0]; if (rr) go('/run/' + rr.id); }}>
                 <span class="ticon"><Icon n={o.kind === 'model' ? 'plast' : o.kind === 'pipe' ? 'pipe' : o.kind === 'project' ? 'infra' : 'doc'} /></span>
                 <div class="grow"><div class="t">{o.name}</div><div class="s">{o.sub}</div></div>
                 {runsOf(o.id).map((x) => <span class="bdg info">{isSpr() ? x.proc : procName(x.proc)}</span>)}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FieldScene, STATUS_COLOR } from '../three/scene.js';
-import { WELL } from '../data/field.js';
+import { WELL, P4 } from '../data/field.js';
+import { p4State } from './chain.js';
 import { st, refMode } from '../state.js';
 import { go } from '../router.js';
 import { fmtNum } from './kit.jsx';
@@ -9,7 +10,7 @@ import { fmtNum } from './kit.jsx';
 export function wellStatuses(s) {
   const m = {};
   const runs = Object.values(s.runs);
-  const chain = runs.filter((r) => r.chain === 'C1');
+  const chain = runs.filter((r) => r.chain === 'C2');
   const b3 = chain.find((r) => r.proc === 'Б3');
   const d4 = chain.find((r) => r.proc === 'Д4');
   const d2 = chain.find((r) => r.proc === 'Д2');
@@ -19,10 +20,13 @@ export function wellStatuses(s) {
   if (d2 && d2.hist.some((h) => h.code === '2.11')) hero = 'work';
   m.w2117 = hero;
   for (const r of runs) {
-    if (r.chain === 'C1' || !r.obj.startsWith('w') || !WELL[r.obj]) continue;
+    if (r.chain || !r.obj.startsWith('w') || !WELL[r.obj]) continue;
     if (r.proc === 'Б3' && r.status === 'active') m[r.obj] = 'repair';
     if (r.proc === 'Б3' && r.status === 'done') m[r.obj] = 'work';
   }
+  // Р4: нагнетательная скважина ячейки 3 — простой → ремонт → под закачкой
+  const krsWell = P4.cells.find((c) => c.krs).inj;
+  m[krsWell] = p4State(s).krs;
   return m;
 }
 
@@ -40,8 +44,11 @@ export const STATUS_LABEL = { work: 'В работе', warn: 'Отклонени
 
 const NI = ({ d, f }) => <svg width="17" height="17" viewBox="0 0 24 24" fill={f ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={d} /></svg>;
 
-export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', interactive = true, autoRotate = false, labels = true, height = 460, legend = true, hint = true, nav: navProp, onPick, children, style }) {
-  const nav = navProp ?? (typeof height !== 'number' || height >= 400);
+export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', interactive = true, autoRotate = false, labels = true, height = 460, legend = true, hint = true, nav: navProp, layer = 'sat', presK = 0, cells = false, selected = null, cellFocus = null, onPick, children, style }) {
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+  const nav = navProp ?? true;
+  const mini = typeof height === 'number' && height < 400;
   const el = useRef(null);
   const sc = useRef(null);
   const [tip, setTip] = useState(null);
@@ -70,8 +77,8 @@ export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', i
 
   useEffect(() => {
     const scene = new FieldScene(el.current, {
-      mode, focus, theme, interactive, autoRotate, labels,
-      onPick: (id) => (onPick ? onPick(id) : go('/object/' + id)),
+      mode, focus, theme, interactive, autoRotate, labels, layer, presK, cells,
+      onPick: (id) => (pickRef.current ? pickRef.current(id) : id.startsWith('cell:') ? null : WELL[id] || id === 'blk3' ? go('/object/' + id) : go('/field?sel=' + id)),
       onHover: (id, e) => {
         if (!id) { setTip(null); return; }
         const r = el.current.getBoundingClientRect();
@@ -80,10 +87,15 @@ export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', i
     });
     sc.current = scene;
     scene.setStatuses(wellStatuses(st.value));
+    scene.setCellState(p4State(st.value).krs);
     return () => scene.dispose();
   }, []);
   useEffect(() => { if (sc.current) { sc.current.setMode(mode, focus); setCut(false); } }, [mode, focus]);
-  useEffect(() => { if (sc.current) sc.current.setStatuses(wellStatuses(s)); }, [s]);
+  useEffect(() => { if (sc.current) { sc.current.setStatuses(wellStatuses(s)); sc.current.setCellState(p4State(s).krs); } }, [s]);
+  useEffect(() => { if (sc.current) sc.current.setLayer(layer, presK); }, [layer, presK]);
+  useEffect(() => { if (sc.current) sc.current.setCells(cells); }, [cells]);
+  useEffect(() => { if (sc.current && selected !== undefined) sc.current.select(selected, !!selected); }, [selected]);
+  useEffect(() => { if (sc.current && cells) sc.current.focusCell(cellFocus, !!cellFocus); }, [cellFocus]);
 
   const ws = wellStatuses(s);
   const w = tip && WELL[tip.id];
@@ -91,28 +103,30 @@ export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', i
   return (
     <div class={`fs ${theme === 'dark' ? 'dark' : ''} ${full ? 'full' : ''}`} style={{ height, ...style }} ref={el} tabIndex={interactive ? 0 : -1} onKeyDown={interactive ? onKey : undefined}>
       {interactive && nav && (
-        <div class="fs-nav" onPointerDown={(e) => e.stopPropagation()}>
+        <div class={`fs-nav ${mini ? 'mini' : ''}`} onPointerDown={(e) => e.stopPropagation()}>
           <div class="grp">
             <button title="Приблизить (+)" onClick={act((x) => x.zoom(0.72))}><NI d="M12 5v14M5 12h14" /></button>
             <button title="Отдалить (−)" onClick={act((x) => x.zoom(1.38))}><NI d="M5 12h14" /></button>
           </div>
-          <div class="grp">
+          {!mini && <div class="grp">
             <button title="Повернуть влево (Q)" onClick={act((x) => x.rotate(0.4))}><NI d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" /></button>
             <button title="Повернуть вправо (E)" onClick={act((x) => x.rotate(-0.4))}><NI d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" /></button>
             <button title="Смотреть сверху" onClick={act((x) => x.rotate(0, -0.3))}><NI d="M12 19V5M6 11l6-6 6 6" /></button>
             <button title="Смотреть сбоку" onClick={act((x) => x.rotate(0, 0.3))}><NI d="M12 5v14M6 13l6 6 6-6" /></button>
-          </div>
-          <div class="grp pad">
+          </div>}
+          {mini ? <div class="grp">
+            <button title="Исходный вид (R)" onClick={act((x) => { x.resetView(); setCut(false); })}><NI d="M3 11l9-7 9 7M5 10v10h14V10" /></button>
+          </div> : <div class="grp pad">
             <span /><button title="Вперёд (W, ↑)" onClick={act((x) => x.pan(0, 1))}><NI d="M12 6l-5 6h10z" f /></button><span />
             <button title="Влево (A, ←)" onClick={act((x) => x.pan(-1, 0))}><NI d="M6 12l6-5v10z" f /></button>
             <button title="Исходный вид (R)" onClick={act((x) => { x.resetView(); setCut(false); })}><NI d="M3 11l9-7 9 7M5 10v10h14V10" /></button>
             <button title="Вправо (D, →)" onClick={act((x) => x.pan(1, 0))}><NI d="M18 12l-6-5v10z" f /></button>
             <span /><button title="Назад (S, ↓)" onClick={act((x) => x.pan(0, -1))}><NI d="M12 18l-5-6h10z" f /></button><span />
-          </div>
+          </div>}
           <div class="grp">
             <button class={cut ? 'on' : ''} title="Разрез: показать пласт и стволы под поверхностью" onClick={act((x) => setCut(x.setCut(!cut)))}><NI d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" /></button>
             <button title={full ? 'Выйти из полноэкранного режима' : 'Во весь экран'} onClick={toggleFull}><NI d={full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></button>
-            <button class={help ? 'on' : ''} title="Как управлять" onClick={(e) => { e.stopPropagation(); setHelp(!help); }}><NI d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01" /></button>
+            {!mini && <button class={help ? 'on' : ''} title="Как управлять" onClick={(e) => { e.stopPropagation(); setHelp(!help); }}><NI d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01" /></button>}
           </div>
         </div>
       )}
@@ -138,7 +152,6 @@ export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', i
           ))}
         </div>
       )}
-      {hint && interactive && refMode.value && <div class="fs-hint">Вращение — мышью · масштаб — колесом · скважина — по клику</div>}
       {w && (
         <div class="fs-tip" style={{ left: Math.min(tip.x + 14, (el.current?.clientWidth || 600) - 220), top: tip.y + 14 }}>
           <b>скв. {w.num}</b> <span style={{ color: STATUS_COLOR[stt] }}>● </span><span class="xs">{STATUS_LABEL[stt]}</span>

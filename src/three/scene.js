@@ -1,7 +1,7 @@
 // 3D-модель месторождения: блок-диаграмма (поверхность с инфраструктурой, разрез пород, продуктивный пласт)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { FIELD, GEO, WELL, NODE, NEW_WELL, resTop, resBot, soil } from '../data/field.js';
+import { FIELD, GEO, WELL, NODE, NEW_WELL, resTop, resBot, soil, P4, pres } from '../data/field.js';
 
 const W = FIELD.W, D = FIELD.D, H = FIELD.H;
 const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
@@ -85,6 +85,7 @@ export const VIEWS = {
   infra: { pos: [6, 196, 74], target: [6, 0, 2], over: 1 },
   plast: { pos: [128, 52, 150], target: [0, -26, 0], over: 0.1 },
   well: { pos: null, target: null, over: 0.16 },
+  blk: { pos: null, target: null, over: 0.1 },
 };
 
 export class FieldScene {
@@ -146,8 +147,12 @@ export class FieldScene {
     this._buildWells();
     this._buildInfra();
     if (opt.labels) this._buildLabels();
+    this._buildCells();
+    this._buildBlockOutline();
     this._setOver(v.over, true);
     if (opt.mode !== 'overview') this.setMode(opt.mode, opt.focus, true);
+    if (opt.layer) this.setLayer(opt.layer, opt.presK || 0);
+    if (opt.cells) this.setCells(true);
 
     this._onResize = () => this.resize();
     this.ro = new ResizeObserver(this._onResize);
@@ -368,6 +373,7 @@ export class FieldScene {
       b.position.set(a.x, y(a.x, a.z) + 0.8, a.z);
       const roof = box(2.8, 0.25, 2.0, '#1f5fd1');
       roof.position.set(a.x, y(a.x, a.z) + 1.7, a.z);
+      b.userData.obj = a.id; roof.userData.obj = a.id;
       g.add(b, roof);
     }
     const dns = GEO.dns;
@@ -381,14 +387,151 @@ export class FieldScene {
       dnsG.add(t);
     }
     dnsG.position.set(dns.x, y(dns.x, dns.z), dns.z);
+    dnsG.userData.obj = dns.id;
     g.add(dnsG);
     const kns = GEO.kns;
     const kb = box(5, 2.2, 3.5, '#eaf2ff'); kb.position.set(kns.x, y(kns.x, kns.z) + 1.1, kns.z);
     const kr = box(5.2, 0.3, 3.7, '#2f7de1'); kr.position.set(kns.x, y(kns.x, kns.z) + 2.3, kns.z);
+    kb.userData.obj = kns.id; kr.userData.obj = kns.id;
     g.add(kb, kr);
     for (const v of GEO.vrp) {
-      const b = box(1.6, 1.2, 1.6, '#dbe8fb'); b.position.set(v.x, y(v.x, v.z) + 0.6, v.z);
+      const b = box(1.6, 1.2, 1.6, '#dbe8fb'); b.position.set(v.x, y(v.x, v.z) + 0.6, v.z); b.userData.obj = v.id;
       g.add(b);
+    }
+  }
+
+  // ---------- Сценарий Р4: изобары и ячейки заводнения ----------
+  setLayer(layer, k = 0) {
+    this._layer = layer;
+    const g = this.resTopMesh.geometry;
+    const p = g.attributes.position, col = g.attributes.color;
+    const stops = ['#2c4fd6', '#21a8c9', '#4cc36b', '#e8c33a', '#e3612b'].map((c) => new THREE.Color(c));
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (layer === 'pres') {
+        const pr = pres(x, z, k);
+        const t = Math.min(0.999, Math.max(0, (pr - 8) / 4.5)) * (stops.length - 1);
+        const j = Math.floor(t);
+        c.copy(stops[j]).lerp(stops[j + 1], t - j);
+        const fr = (pr * 2) % 1;
+        if (fr < 0.08) c.multiplyScalar(0.62); // изобары через 0,5 МПа
+      } else {
+        c.copy(satColor(soil(x, z)));
+      }
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  }
+
+  _buildCells() {
+    const g = (this.cellsG = new THREE.Group());
+    g.visible = false;
+    this.scene.add(g);
+    // Связи — по кровле пласта поверх карты изобар
+    const mid = (w) => new THREE.Vector3(w.x, w.top + 0.9, w.z);
+    const cLo = new THREE.Color('#9cc3ff'), cHi = new THREE.Color('#0b3fae');
+    this.cellLabels = [];
+    for (const cell of P4.cells) {
+      const inj = WELL[cell.inj];
+      const top = surf(inj.x, inj.z);
+      // Ствол нагнетательной скважины ячейки
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, top - inj.bot, 12), new THREE.MeshStandardMaterial({ color: cell.krs ? '#e5484d' : '#2f7de1', emissive: cell.krs ? '#7a1015' : '#0b3a9e', emissiveIntensity: 0.3 }));
+      bore.position.set(inj.x, (top + inj.bot) / 2, inj.z);
+      bore.userData.cell = cell.id; bore.userData.pick = 'cell:' + cell.id;
+      g.add(bore);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.7, 40), new THREE.MeshBasicMaterial({ color: '#2f7de1', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(inj.x, top + 0.25, inj.z);
+      ring.userData.cellOf = cell.id;
+      g.add(ring);
+      // Межскважинные связи в пласте
+      for (const pr of cell.prods) {
+        const w = WELL[pr.id];
+        const a = mid(inj), b = mid(w);
+        const m = a.clone().lerp(b, 0.5); m.y += 1.6;
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 16, 0.2 + pr.k * 1.1, 8), new THREE.MeshStandardMaterial({ color: cLo.clone().lerp(cHi, Math.min(1, pr.k / 0.5)), transparent: true, opacity: 0.92 }));
+        tube.userData.cellOf = cell.id; tube.userData.pick = 'cell:' + cell.id;
+        g.add(tube);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), new THREE.MeshStandardMaterial({ color: '#2e9d6c', transparent: true }));
+        dot.position.copy(b);
+        dot.userData.cellOf = cell.id; dot.userData.pick = pr.id;
+        g.add(dot);
+        // столбик добывающей скважины ячейки — видимый ствол до пласта
+        const pb = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, surf(w.x, w.z) - w.bot, 8), new THREE.MeshStandardMaterial({ color: '#2e9d6c', transparent: true, opacity: 0.85 }));
+        pb.position.set(w.x, (surf(w.x, w.z) + w.bot) / 2, w.z);
+        pb.userData.cellOf = cell.id; pb.userData.pick = pr.id;
+        g.add(pb);
+      }
+      if (this.overlay) {
+        const d = document.createElement('div');
+        d.className = 'fs-label cell';
+        d.innerHTML = `<b>нагн. скв. ${inj.num}</b><span>${cell.krs ? 'в простое · КРС' : cell.comp > 100 ? 'перекомпенсация ' + cell.comp + '%' : 'компенсация ' + cell.comp + '%'}</span>`;
+        d.style.display = 'none';
+        this.overlay.appendChild(d);
+        const L = { el: d, pos: new THREE.Vector3(inj.x, 5.5, inj.z), id: cell.inj, cell };
+        this.labels.push(L);
+        this.cellLabels.push(L);
+      }
+    }
+  }
+
+  setCells(on) {
+    this.cellsG.visible = !!on;
+    for (const L of this.cellLabels || []) L.el.style.display = on ? '' : 'none';
+  }
+
+  // Фокус на ячейке: остальные приглушаются, камера наводится на нагнетательную скважину
+  focusCell(cid, fly = true) {
+    this._cell = cid || null;
+    this.cellsG.children.forEach((o) => {
+      const c = o.userData.cellOf || o.userData.cell;
+      const on = !cid || c === cid;
+      if (o.material) { o.material.transparent = true; o.material.opacity = on ? (o.geometry.type === 'RingGeometry' ? 0.85 : 0.95) : 0.12; }
+    });
+    for (const L of this.cellLabels || []) L.el.classList.toggle('dim', !!cid && L.cell.id !== cid);
+    if (cid && fly) {
+      const cell = P4.cells.find((c) => c.id === cid);
+      const inj = WELL[cell.inj];
+      const ws = [inj, ...cell.prods.map((p) => WELL[p.id])];
+      const cx = ws.reduce((a, w) => a + w.x, 0) / ws.length, cz = ws.reduce((a, w) => a + w.z, 0) / ws.length;
+      const t = new THREE.Vector3(cx, -24, cz);
+      this._animTo(t.clone().add(new THREE.Vector3(22, 40, 44)), t, 900);
+    }
+  }
+
+  // Выбор объекта на карте: кольцо выделения и наведение камеры
+  select(id, fly = true) {
+    this._sel = id || null;
+    if (!this.selRing) {
+      this.selRing = new THREE.Mesh(new THREE.RingGeometry(2.4, 3.2, 48), new THREE.MeshBasicMaterial({ color: '#1f5fd1', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false }));
+      this.selRing.rotation.x = -Math.PI / 2;
+      this.selRing.renderOrder = 10;
+      this.scene.add(this.selRing);
+    }
+    const o = id && (WELL[id] || NODE[id] || (id === 'blk3' ? P4.block : null));
+    this.selRing.visible = !!o && id !== 'blk3';
+    if (this.blockOutline) { this.blockOutline.material.color.set(id === 'blk3' ? '#1f5fd1' : '#e7a01b'); }
+    if (!o) return;
+    const big = id === 'blk3' ? P4.block.r / 2.4 : NODE[id] ? 1.6 : 1;
+    this.selRing.scale.set(big, big, big);
+    this.selRing.position.set(o.x, surf(o.x, o.z) + 0.4, o.z);
+    if (fly) {
+      const under = this.opt.mode === 'plast';
+      const t = new THREE.Vector3(o.x, under ? -22 : 0, o.z);
+      const d = id === 'blk3' ? 1.35 : NODE[id] ? 1.1 : 0.8;
+      this._animTo(t.clone().add(new THREE.Vector3(30 * d, 42 * d, 52 * d)), t, 900);
+    }
+  }
+
+  setCellState(krsState) {
+    // Ячейка с КРС: красный ствол (простой) → синий (под закачкой)
+    if (!this.cellsG) return;
+    this.cellsG.children.forEach((o) => {
+      if (o.userData.cell === 'c3') { o.material.color.set(krsState === 'inj' ? '#2f7de1' : krsState === 'repair' ? '#5b6cf0' : '#e5484d'); o.material.emissive.set(krsState === 'inj' ? '#0b3a9e' : '#3a1020'); }
+    });
+    for (const L of this.cellLabels || []) {
+      if (L.cell.krs) L.el.innerHTML = `<b>нагн. скв. ${WELL[L.cell.inj].num}</b><span>${krsState === 'inj' ? 'под закачкой · 140 м³/сут' : krsState === 'repair' ? 'капитальный ремонт' : 'в простое · КРС'}</span>`;
     }
   }
 
@@ -411,8 +554,22 @@ export class FieldScene {
     this.lbRes = add('Продуктивный пласт', [X1, -30, Z1 - 4], 'layer');
     this.lbField = add(FIELD.name, [-58, 3, -44], 'field');
     this.lbUpn = add('на УПН', [GEO.upn.x - 6, 3, GEO.upn.z], 'obj small');
+    this.lbBlock = add(`<b>Блок 3</b><span>снижение пластового давления</span>`, [P4.block.x - 6, 7, P4.block.z - 17], 'block');
+    this.lbBlock.el.style.pointerEvents = 'auto';
+    this.lbBlock.el.style.cursor = 'pointer';
+    this.lbBlock.el.addEventListener('click', () => this.opt.onPick && this.opt.onPick('blk3'));
     this.lbFocus = add('', [0, 4, 0], 'drill');
     this.lbFocus.el.style.display = 'none';
+  }
+
+  _buildBlockOutline() {
+    const B = P4.block;
+    const pts = [];
+    for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; const x = B.x + Math.cos(a) * B.r * 0.92, z = B.z + Math.sin(a) * B.r * 0.75; pts.push(new THREE.Vector3(x, surf(x, z) + 0.3, z)); }
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#e7a01b', dashSize: 1.6, gapSize: 1.0, transparent: true, opacity: 0.95 }));
+    ln.computeLineDistances();
+    this.blockOutline = ln;
+    this.scene.add(ln);
   }
 
   _recolor() {
@@ -448,7 +605,7 @@ export class FieldScene {
         m.depthWrite = m.opacity > 0.9;
       });
       const under = 1 - op;
-      this.boreMat.opacity = this.opt.mode === 'well' ? Math.min(0.12, under * 0.2) : Math.min(0.75, under * 0.9);
+      this.boreMat.opacity = this.opt.mode === 'well' || this.opt.mode === 'blk' ? Math.min(0.1, under * 0.2) : Math.min(0.75, under * 0.9);
       const foc = this.opt.focus;
       this.storyBores.children.forEach((c) => {
         const mine = this.opt.mode !== 'well' || c === this.drillTube ? true : (c.userData.well ? c.userData.well === foc : foc === 'w2117');
@@ -467,11 +624,18 @@ export class FieldScene {
     this.opt.focus = focus;
     const v = VIEWS[mode] || VIEWS.overview;
     let pos = v.pos, target = v.target;
+    if (mode === 'blk') {
+      // Блок 3: кровля пласта с изобарами и ячейки — сверху под углом ~40°, кадр по контуру блока
+      const B = P4.block;
+      target = [B.x + 1, -25, B.z - 1];
+      pos = [B.x + 30, 26, B.z + 52];
+    }
     if (mode === 'well') {
       const w = WELL[focus] || WELL.w2117;
       const isDrill = w.type === 'drill';
-      target = [w.x + (isDrill ? 16 : 0), isDrill ? -22 : -16, w.z - (isDrill ? 6 : 0)];
-      pos = isDrill ? [w.x - 18, 22, w.z + 92] : [w.x + 40, 14, w.z + 56];
+      // Скважина в разрезе: ствол от устья до пласта целиком в кадре, взгляд немного сверху
+      target = [w.x + (isDrill ? 16 : 0), isDrill ? -20 : -17, w.z - (isDrill ? 6 : 0)];
+      pos = isDrill ? [w.x - 14, 14, w.z + 80] : [w.x + 28, -6, w.z + 38];
     }
     this._setOver(v.over, instant);
     const show = (o, on) => { if (o) o.el.style.display = on ? '' : 'none'; };
@@ -494,7 +658,10 @@ export class FieldScene {
     show(this.lbUpn, mode === 'infra');
     show(this.lbKns, mode === 'infra' || mode === 'overview');
     show(this.lbRes, mode === 'plast' || mode === 'well');
-    show(this.lbDrill, mode === 'well' || mode === 'overview' || mode === 'plast');
+    show(this.lbDrill, (mode === 'well' && focus === 'w4521') || mode === 'overview' || mode === 'plast');
+    show(this.lbHero, mode !== 'blk' && !(mode === 'well' && focus !== 'w2117'));
+    show(this.lbBlock, mode !== 'blk' && mode !== 'well' && mode !== 'infra');
+    if (this.blockOutline) this.blockOutline.visible = mode !== 'well' && mode !== 'infra' && mode !== 'blk';
     this.flowLineMat.opacity = mode === 'infra' ? 0.85 : mode === 'plast' ? 0.15 : 0.5;
     for (const [id, t] of Object.entries(this.trunks)) {
       const hi = mode === 'infra' && id === 'agzu7';
@@ -569,10 +736,16 @@ export class FieldScene {
       const r = this.renderer.domElement.getBoundingClientRect();
       v.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(v, this.camera);
+      if (this.cellsG.visible) {
+        const hc = ray.intersectObjects(this.cellsG.children, false).find((h) => h.object.userData.pick);
+        if (hc) { const k = hc.object.userData.pick; return k.startsWith('cell:') ? { id: k } : WELL[k]; }
+      }
       const hit = ray.intersectObject(this.wellMesh)[0];
       if (hit) return this.wellList[hit.instanceId];
       const h2 = ray.intersectObjects([this.rig, ...this.storyBores.children], true)[0];
       if (h2) { let o = h2.object; while (o && !o.userData.well) o = o.parent; if (o) return WELL[o.userData.well]; }
+      const h3 = ray.intersectObjects(this.infra.children, true).find((h) => { let o = h.object; while (o && !o.userData.obj) o = o.parent; return !!o; });
+      if (h3) { let o = h3.object; while (o && !o.userData.obj) o = o.parent; return { id: o.userData.obj }; }
       return null;
     };
     this._pd = (e) => { down = [e.clientX, e.clientY]; this.anim = null; };
@@ -586,7 +759,7 @@ export class FieldScene {
     this._pm = (e) => {
       const w = pick(e);
       this.renderer.domElement.style.cursor = w ? 'pointer' : '';
-      if (this.opt.onHover) this.opt.onHover(w ? w.id : null, e);
+      if (this.opt.onHover) this.opt.onHover(w && WELL[w.id] ? w.id : null, e);
     };
     const c = this.renderer.domElement;
     c.addEventListener('pointerdown', this._pd);

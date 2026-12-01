@@ -7,7 +7,7 @@ const KEY = 'emg-cd-proto-v3';
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s && s.v === 3) return s;
+    if (s && s.v === 4) return s;
   } catch (e) { /* пусто */ }
   return seedState();
 }

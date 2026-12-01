@@ -6,17 +6,18 @@ import { st, role, setRole, myTasks, myNotes, markRead, toasts, dropToast, refMo
 import { route, go, href } from '../router.js';
 import { FIELD } from '../data/field.js';
 import { titleFor } from './forms.jsx';
+import { inboxFor, WORKS } from '../data/works.js';
 
 const ZOOMS = [1, 1.15, 1.3];
 
 function menuFor(r) {
   const work = [
     ['/', 'home', 'Рабочий стол'],
-    ['/tasks', 'tasks', 'Мои задачи', 'tasks'],
-    ['/runs', 'flow', 'Мои процессы'],
+    ['/inbox', 'tasks', 'Входящие', 'tasks'],
+    ['/works', 'flow', 'Работы'],
   ];
   if (r === 'contractor') {
-    return [['Рабочее место', work], ['Объекты', [['/objects', 'pump', 'Мои объекты']]], ['Справочно', [['/about', 'info', 'О системе']]]];
+    return [['Рабочее место', [['/', 'pump', 'Мои заявки'], ['/inbox', 'tasks', 'Входящие', 'tasks']]], ['Объекты', [['/objects', 'map', 'Мои объекты']]], ['Справочно', [['/about', 'info', 'О системе']]]];
   }
   return [
     ['Рабочее место', work],
@@ -32,7 +33,7 @@ function menuFor(r) {
 export function Sidebar() {
   const r = role.value;
   const p = route.value.path;
-  const n = myTasks.value.length;
+  const n = inboxFor(st.value, r).length;
   const isOn = (to) => (to === '/' ? p === '/' : p === to || p.startsWith(to + '/'));
   return (
     <aside class="side">
@@ -60,7 +61,13 @@ export function Sidebar() {
 }
 
 function Notes({ onClose }) {
-  const ns = myNotes.value;
+  // Уведомления — только о поручениях (первый шаг поручения) и шагах вне сквозных работ
+  const ns = myNotes.value.filter((n) => {
+    const run = st.value.runs[n.runId];
+    if (!run || !run.chain) return true;
+    const nd = nodeOf(run.proc, n.nodeId);
+    return Object.values(WORKS[run.chain].acts).some((a) => a.do[0] === `${run.proc}:${nd?.code}`);
+  });
   const s = st.value;
   return (
     <div class="pop" onClick={(e) => e.stopPropagation()}>
@@ -70,10 +77,10 @@ function Notes({ onClose }) {
         {ns.slice(0, 30).map((n) => {
           const run = s.runs[n.runId];
           return (
-            <div class={`n ${n.read ? '' : 'unread'}`} onClick={() => { markRead([n.id]); onClose(); go(`/task/${n.runId}/${n.nodeId}`); }}>
+            <div class={`n ${n.read ? '' : 'unread'}`} onClick={() => { markRead([n.id]); onClose(); const run = s.runs[n.runId]; go(run && run.chain ? (role.value === 'contractor' ? '/' : `/work/${run.chain}`) : `/task/${n.runId}/${n.nodeId}`); }}>
               <span class="ticon" style={{ width: 30, height: 30 }}><Icon n="tasks" s={15} /></span>
               <div class="grow">
-                <div class="b">Новая задача: {run && nodeOf(run.proc, n.nodeId) ? titleFor(run, nodeOf(run.proc, n.nodeId), s) : n.text}</div>
+                <div class="b">{run && run.chain ? (Object.values(WORKS[run.chain].acts).find((a) => a.do[0] === `${run.proc}:${nodeOf(run.proc, n.nodeId)?.code}`)?.title || n.text) : `Поручение: ${run && nodeOf(run.proc, n.nodeId) ? titleFor(run, nodeOf(run.proc, n.nodeId), s) : n.text}`}</div>
                 <div class="xs mu">{run?.title} · {fmtWhen(n.t, s.clock)}</div>
               </div>
             </div>
@@ -88,7 +95,7 @@ function RoleSwitch({ onClose }) {
   const s = st.value;
   return (
     <div class="pop" style={{ width: 380 }} onClick={(e) => e.stopPropagation()}>
-      <div class="hd"><b>Сменить роль</b><span class="xs mu sp">для демонстрации</span></div>
+      <div class="hd"><b>Сменить роль</b></div>
       <div class="lst">
         {ROLE_ORDER.map((k) => {
           const cnt = Object.values(s.runs).reduce((a, r) => a + (r.status === 'active' ? r.tokens.filter((t) => !t.join && !t.wait && nodeRole(r, t) === k).length : 0), 0);
@@ -122,7 +129,7 @@ export function Topbar({ crumbs = [] }) {
     window.addEventListener('click', f);
     return () => window.removeEventListener('click', f);
   }, []);
-  useEffect(() => { document.querySelector('.app').style.zoom = zoom; localStorage.setItem('emg-zoom', zoom); }, [zoom]);
+  useEffect(() => { const ap = document.querySelector('.app'); if (ap) ap.style.zoom = zoom; localStorage.setItem('emg-zoom', zoom); }, [zoom]);
   return (
     <header class="top">
       <div class="crumbs">

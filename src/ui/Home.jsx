@@ -6,8 +6,8 @@ import { ROLES, SYSTEMS, sysLabel, modulesOfRole, procsOfRole, procName, PROC, p
 import { st, role, myTasks } from '../state.js';
 import { runsOfRole, nodeOf } from '../engine/exec.js';
 import { fieldStats, FIELD } from '../data/field.js';
-import { chainStages, chainTasks } from './chain.js';
-import { CHAINS } from '../data/story.js';
+import { chainStages, chainTasks, p4State } from './chain.js';
+import { CHAINS, objOf } from '../data/story.js';
 import { go } from '../router.js';
 import { titleFor } from './forms.jsx';
 
@@ -18,7 +18,7 @@ export function Greeting() {
       <Avatar role={role.value} s={52} />
       <div class="grow">
         <h1>Рабочий стол · {r.name}</h1>
-        <div class="lead">{r.org}. {r.desc}</div>
+        <div class="lead">{r.org}{isSpr() ? `. ${r.desc}` : ''}</div>
       </div>
     </div>
   );
@@ -31,7 +31,7 @@ export function ChainCard({ compact }) {
   const ch = CHAINS.C1;
   return (
     <Card title={<span class="row" style={{ gap: 8 }}><Icon n="flow" s={18} c="#1f5fd1" />{isSpr() ? `Сквозной сценарий · ${ch.title}` : ch.title}</span>}
-      sub={c.finished ? 'Завершено: скважина в работе, эффект подтверждён' : isSpr() ? 'Процессы Д2 → Д4 → Б3 связаны: каждый следующий шаг запускается автоматически' : 'Отклонение, решение и результат — в одной системе'}
+      sub={c.finished ? 'Завершено: эффект мероприятий оценён' : isSpr() ? 'Процессы Р4 → Б3 → Р4 связаны: каждый следующий шаг запускается автоматически' : objOf(ch.obj).sub}
       right={<Btn kind="soft" size="sm" icon="arrow" href="#/chain">Ход работ</Btn>}>
       <div class="row" style={{ gap: 10, marginBottom: 14 }}>
         <div class="grow"><Progress v={c.done / c.total} /></div>
@@ -68,7 +68,15 @@ export function ChainCard({ compact }) {
   );
 }
 
-function kpis(r, s) {
+export function kpis(r, s) {
+  // Блок 3 (сценарий Р4): компенсация отбора и пластовое давление меняются по ходу мероприятий
+  const p4 = p4State(s);
+  const comp = p4.k >= 1 ? { label: 'Компенсация отбора · блок 3', value: '102', unit: '%', foot: 'было 84% · мероприятия ППД выполнены', tone: 'ok' }
+    : { label: 'Компенсация отбора · блок 3', value: '84', unit: '%', foot: 'норматив ≥ 100%', tone: 'bad' };
+  comp.href = '/object/blk3'; comp.go = 'Блок 3';
+  const presK = p4.k >= 1 ? { label: 'Пластовое давление · блок 3', value: '9,6', unit: 'МПа', foot: 'было 8,9 · рост', tone: 'ok' }
+    : { label: 'Пластовое давление · блок 3', value: '8,9', unit: 'МПа', foot: 'начальное 12,2 · снижение 11 месяцев', tone: 'bad' };
+  presK.href = '/object/blk3'; presK.go = 'Блок 3';
   const f = fieldStats();
   const plan = Math.round(f.qO * 1.024);
   const prod = { label: 'Добыча нефти за сутки', value: fmtNum(f.qO), unit: 'т', foot: `${fmtNum(((f.qO - plan) / plan) * 100, 1)}% к плану · план ${fmtNum(plan)} т`, tone: 'bad' };
@@ -77,10 +85,11 @@ function kpis(r, s) {
   const isu = { label: 'Телеметрия ИСУ', value: '371', unit: 'из 372', foot: 'датчики давления — 27 скважин', tone: '' };
   const steps = globalStats();
   switch (r) {
-    case 'cio': return [prod, warn, rep, isu];
-    case 'dzo': return [prod, { label: 'Ждут решения департаментов', value: myTasks.value.length, foot: 'согласования и утверждения' }, rep, { label: 'Программа ГТМ 2027', value: 'Проект', foot: 'на согласовании департаментов' }];
+    case 'cio': return [prod, comp, presK, warn];
+    case 'dzo': return [prod, { label: 'Ждут решения департаментов', value: myTasks.value.length, foot: 'согласования и утверждения' }, comp, presK];
     case 'ngdu': return [{ label: 'Фонд в работе', value: f.work, unit: `из ${f.prod}`, foot: FIELD.ngdu }, warn, isu, { label: 'Замеры дебита', value: 'АГЗУ', foot: 'автоматически, раз в 5 минут' }];
-    case 'kmg': return [prod, { label: 'Процессов в целевой модели', value: 26, foot: '24 схемы BPMN получены, КС4 и КС5 — в PDF' }, { label: 'Шагов в информационных системах', value: steps.isPct, unit: '%', foot: `автоматически — ${steps.autoPct}% шагов` }, { label: 'ИИ работает для ЭМГ', value: AI.filter((a) => a.st.key === 'prod').length, unit: `из ${AI.length}`, foot: 'по матрице ИИ × процессы' }];
+    case 'kmg': if (!isSpr()) return [prod, comp, presK, rep];
+      return [prod, { label: 'Процессов в целевой модели', value: 26, foot: '24 схемы BPMN получены, КС4 и КС5 — в PDF' }, { label: 'Шагов в информационных системах', value: steps.isPct, unit: '%', foot: `автоматически — ${steps.autoPct}% шагов` }, { label: 'ИИ работает для ЭМГ', value: AI.filter((a) => a.st.key === 'prod').length, unit: `из ${AI.length}`, foot: 'по матрице ИИ × процессы' }];
     case 'kmgi': return [{ label: 'Экспертизы в работе', value: myTasks.value.length, foot: 'модели, дизайны, проекты' }, { label: 'Модели на сопровождении', value: 2, foot: 'ИМА и ГГДМ В. Молдабек' }, { label: 'ИИ-элементов в TO-BE', value: AI.length, foot: 'по матрице KMG Digital' }, { label: 'Работают для ЭМГ', value: AI.filter((a) => a.st.key === 'prod').length, foot: 'ЦРНС, ПГНО, подбор ГТМ, KMG AI SAP, ЭНД' }];
     case 'contractor': return [{ label: 'Мои задачи', value: myTasks.value.length, foot: 'планы работ, экспертизы, отчёты' }, { label: 'Объекты в работе', value: 3, foot: 'скв. 1342, 1405, 4521' }, { label: 'Суточные сводки', value: 'Онлайн', foot: 'данные бурения и ремонта — автоматически' }, { label: 'Акты на оформлении', value: 0, foot: 'АВР — по факту из системы' }];
     default: return [{ label: 'Мои задачи', value: myTasks.value.length, foot: 'модели и проекты' }, { label: 'ГГДМ В. Молдабек', value: 'Адаптация', foot: 'актуализация 2026' }, { label: 'Техпроекты', value: 1, foot: 'скв. 4530' }, { label: 'Передача в ABAI', value: 'Карты', foot: 'наборы карт и параметров' }];
@@ -103,7 +112,7 @@ export function ModuleTiles({ r, limit = 8 }) {
         return (
           <a class="tile" href={tw ? `#/twin/${tw}` : '#/twin/data'}>
             <span class="ic" style={{ background: s.group === 'data' ? '#eaf6f1' : '#e9f0fd', color: s.group === 'data' ? '#128458' : '#1f5fd1' }}><Icon n={s.group === 'data' ? 'data' : 'layers'} /></span>
-            <div class="grow"><b>{s.name}</b><span>{s.nedra ? `(${s.nedra}) · ` : ''}{n} {n === 1 ? 'шаг' : n < 5 ? 'шага' : 'шагов'} моих процессов</span></div>
+            <div class="grow"><b>{s.name}</b><span class="clamp2">{isSpr() ? <>{s.nedra ? `(${s.nedra}) · ` : ''}{n} {n === 1 ? 'шаг' : n < 5 ? 'шага' : 'шагов'} моих процессов</> : s.desc}</span></div>
           </a>
         );
       })}
@@ -135,9 +144,9 @@ export function Home() {
       </div>
       <div class="grid g21" style={{ marginBottom: 18 }}>
         {showField ? (
-          <Card title={`Мой актив · ${FIELD.name}`} sub="Скважины, сеть сбора и пласт — цветом показано состояние" pad0
+          <Card title={`Мой актив · ${FIELD.name}`} sub={['cio', 'dzo'].includes(r) ? 'Блок 3: карта изобар на кровле пласта, ячейки заводнения и межскважинные связи' : 'Скважины, сеть сбора и пласт — цветом показано состояние'} pad0
             right={<Link to="/field" class="btn ghost sm">Открыть карту <Icon n="arrow" s={14} /></Link>}>
-            <div style={{ padding: '12px 14px 14px' }}><Field3D mode="prod" height={430} /></div>
+            <div style={{ padding: '12px 14px 14px' }}>{['cio', 'dzo'].includes(r) ? <Field3D mode="blk" focus="blk" layer="pres" presK={p4State(s).k} cells height={430} /> : <Field3D mode="prod" height={430} />}</div>
           </Card>
         ) : (
           <Card title="Процессы с моим участием" sub="Экземпляры, в которых я выполнял или выполняю шаги" pad0>
@@ -178,7 +187,7 @@ export function RunList({ runs }) {
       {runs.map((run) => {
         const cur = run.tokens.filter((k) => !k.join).map((k) => nodeOf(run.proc, k.n)).filter(Boolean);
         return (
-          <a class="li" href={`#/run/${run.id}`}>
+          <a class="li" href={run.chain ? `#/work/${run.chain}` : `#/run/${run.id}`}>
             <Spr><span class="bdg info" style={{ minWidth: 46, justifyContent: 'center' }}>{run.proc}</span></Spr>
             {!isSpr() && <span class="ticon" style={{ width: 32, height: 32 }}><Icon n="flow" s={16} /></span>}
             <div class="grow">

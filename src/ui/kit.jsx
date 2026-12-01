@@ -43,15 +43,17 @@ export function RoleTag({ role }) {
   return <span class="bdg line"><span class="dot" style={{ background: r.color }} />{r.name}</span>;
 }
 
-export function Kpi({ label, value, unit, foot, tone = '', children }) {
-  return (
+export function Kpi({ label, value, unit, foot, tone = '', children, href: h, go: goLabel }) {
+  const body = (
     <div class="card kpi">
       <div class="l">{label}</div>
       <div class="v num">{value}{unit && <small>{unit}</small>}</div>
       {foot && <div class={`f ${tone}`}>{foot}</div>}
+      {h && goLabel && <div class="go">{goLabel} →</div>}
       {children}
     </div>
   );
+  return h ? <a class="kpi-link" href={'#' + h}>{body}</a> : body;
 }
 
 export function Tabs({ items, value, onChange }) {
@@ -62,7 +64,7 @@ export function Tabs({ items, value, onChange }) {
   );
 }
 
-const USER_AI = { prod: 'ИИ · в эксплуатации', test: 'ИИ · опытная эксплуатация' };
+const USER_AI = { prod: 'ИИ · в эксплуатации', test: 'ИИ · опытная эксплуатация', cfg: 'ИИ · настраивается для ЭМГ' };
 export function AiBadge({ a, full }) {
   const st0 = a.st || AI_STATUS[a.status];
   const st = refMode.value || !USER_AI[st0.key] ? st0 : { ...st0, label: USER_AI[st0.key] };

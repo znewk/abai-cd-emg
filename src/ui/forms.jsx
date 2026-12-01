@@ -6,6 +6,9 @@ import { stepSystems, aiOf, procName, ROLES, isAuto, aiStep, AI_OWNER } from '..
 import { nodeOf, decisionOptions } from '../engine/exec.js';
 import { WELL } from '../data/field.js';
 import { objOf, heroDaily, heroTwoHour, heroAfter } from '../data/story.js';
+import { S1 } from './forms_r4.jsx';
+import { wellStatuses, wellNow } from './Field3D.jsx';
+import { aiOut } from './aiout.jsx';
 
 // ---------- Строительные блоки ----------
 export function Facts({ items }) {
@@ -40,19 +43,25 @@ export function AiBlock({ refs }) {
   if (!refs.length) return null;
   return (
     <div class="col" style={{ gap: 10 }}>
-      {refs.map(({ a, proc, code }) => {
+      {refs.map(({ a, proc, code, chain }) => {
         const si = aiStep(a, proc, code);
         const pas = a.pass;
         const pub = pas && pas.eff && pas.eff.kind === 'Публично';
+        const out = aiOut(chain, proc, code, a.code);
+        if (!out && !isSpr()) return null;
         return (
           <div class="aicard">
-            <div class="h"><Icon n="ai" s={16} />{a.name}<span class="sp"><AiBadge a={a} /></span></div>
-            <div class="row wrap" style={{ gap: 6, marginTop: 8 }}>
-              {(si?.cls || a.cls) && <span class="bdg line">{si?.cls || a.cls}</span>}
-              {si?.who?.length > 0 && <span class="bdg line">решает: {si.who.join(', ')}</span>}
-              <Spr><span class="bdg line">{AI_OWNER[a.owner] || a.who}</span></Spr>
-            </div>
-            {(si?.act || isSpr()) && <p><b>На этом шаге: </b>{si?.act || <span class="mu">описание действия ИИ на шаге в источнике отсутствует</span>}</p>}
+            <div class="h"><Icon n="ai" s={16} />{out ? out.head : a.name}<span class="sp"><AiBadge a={a} /></span></div>
+            {out && <div class="xs mu" style={{ marginTop: 2 }}>{a.name.replace(/:.*/, '')}</div>}
+            {out && <div style={{ marginTop: 10 }}><Facts items={out.facts} />{out.note && <p class="small" style={{ marginTop: 8 }}>{out.note}</p>}</div>}
+            <Spr>
+              <div class="row wrap" style={{ gap: 6, marginTop: 8 }}>
+                {(si?.cls || a.cls) && <span class="bdg line">{si?.cls || a.cls}</span>}
+                {si?.who?.length > 0 && <span class="bdg line">решает: {si.who.join(', ')}</span>}
+                <span class="bdg line">{AI_OWNER[a.owner] || a.who}</span>
+              </div>
+              <p><b>На этом шаге: </b>{si?.act || <span class="mu">описание действия ИИ на шаге в источнике отсутствует</span>}</p>
+            </Spr>
             <Spr>{si?.note && si.note !== si.act && <p class="small mu" style={{ marginTop: 4 }}>Примечание аналитиков: {si.note}</p>}</Spr>
             {isSpr() && pas && (
               <details style={{ marginTop: 8 }}>
@@ -106,7 +115,7 @@ export function AutoResults({ run, s, limit = 4 }) {
 import { sysLabel } from '../data/catalog.js';
 const SYSTEM_NAME = (id) => sysLabel(id);
 
-function heroWellFacts(run) {
+export function heroWellFacts(run) {
   const h22 = run && run.hist.find((h) => h.code === '2.2');
   return [
     { l: 'Дебит нефти', v: '3,8', u: 'т/сут', d: '−2,4 т/сут к режиму 6,2', tone: 'bad' },
@@ -117,7 +126,7 @@ function heroWellFacts(run) {
   ];
 }
 
-function HeroCharts() {
+export function HeroCharts() {
   const two = heroTwoHour();
   const xf = (x) => fmtTime(x);
   return (
@@ -134,7 +143,7 @@ function HeroCharts() {
   );
 }
 
-const DESIGN = [
+export const DESIGN = [
   { l: 'Насос', v: 'ЭЦН5-60-1200', d: 'было ЭЦН5-50-1300' },
   { l: 'Двигатель', v: '32', u: 'кВт' },
   { l: 'Глубина спуска', v: '480', u: 'м' },
@@ -381,12 +390,12 @@ const S = {
 };
 
 // ---------- Общая форма по BPMN ----------
-function generic({ run, node }) {
+function generic({ run, node, s }) {
   const blocks = [];
   const o = objOf(run.obj);
   const w = WELL[run.obj];
   if (w && w.type === 'prod') {
-    blocks.push({ h: `Объект · ${o.name}`, icon: 'pump', body: <Facts items={[{ l: 'Способ', v: w.gno }, { l: 'Дебит нефти', v: fmtNum(w.qO, 1), u: 'т/сут' }, { l: 'Дебит жидкости', v: w.qL, u: 'м³/сут' }, { l: 'Обводнённость', v: w.wc, u: '%' }]} /> });
+    blocks.push({ h: `Объект · ${o.name}`, icon: 'pump', body: <Facts items={[{ l: 'Способ', v: w.gno }, { l: 'Дебит нефти', v: fmtNum(wellNow(w, wellStatuses(s)[w.id] || w.status).qO, 1), u: 'т/сут' }, { l: 'Дебит жидкости', v: wellNow(w, wellStatuses(s)[w.id] || w.status).qL, u: 'м³/сут' }, { l: 'Обводнённость', v: w.wc, u: '%' }]} /> });
   } else {
     blocks.push({ h: 'Объект', icon: 'target', body: <div class="sysres"><span class="ic"><Icon n="target" s={15} /></span><div><div class="b">{o.name}</div><div class="xs mu">{o.sub}</div></div></div> });
   }
@@ -394,15 +403,23 @@ function generic({ run, node }) {
   blocks.push({ h: 'ИИ на шаге', icon: 'ai', ai: true });
   return {
     title: node.title,
-    lead: `Шаг процесса «${procName(run.proc)}». Исходные данные и документы предыдущих шагов доступны в системе.`,
+    lead: isSpr() ? `Шаг процесса «${procName(run.proc)}». Исходные данные и документы предыдущих шагов доступны в системе.` : '',
     blocks,
     generic: true,
   };
 }
 
+// Специальная форма шага: C1 — сценарий Р4, C2 — сценарий «Отклонение добычи»
+function specOf(run, code) {
+  const key = `${run.proc}/${code}`;
+  if (run.chain === 'C1') return S1[key];
+  if (run.chain === 'C2') return S[key];
+  return null;
+}
+
 export function formFor(ctx) {
-  const key = `${ctx.run.proc}/${ctx.node.code}`;
-  const f = S[key] && (!ctx.run.chain || true) && ctx.run.chain ? S[key](ctx) : generic(ctx);
+  const sp = specOf(ctx.run, ctx.node.code);
+  const f = sp ? sp(ctx) : generic(ctx);
   // Решение по развилке после шага
   const dopt = decisionOptions(ctx.run.proc, ctx.node.id);
   if (dopt && !f.actions) {
@@ -421,9 +438,9 @@ export { S as SPECIAL };
 
 // Предметное название задачи: у шагов сквозного сценария — из формы, иначе — из BPMN
 export function titleFor(run, node, s) {
-  const key = `${run.proc}/${node.code}`;
-  if (run.chain && S[key]) {
-    try { return S[key]({ run, node, s, v: {} }).title; } catch (e) { /* по BPMN */ }
+  const sp = specOf(run, node.code);
+  if (sp) {
+    try { return sp({ run, node, s, v: {} }).title; } catch (e) { /* по BPMN */ }
   }
   return node.title;
 }

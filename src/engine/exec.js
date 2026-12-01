@@ -30,6 +30,9 @@ function linkTarget(g, throwNode) {
       if (g.out[n.id].some((f) => g.by[f.to].code === num)) return n;
     }
   }
+  // Ссылки в BPMN парные: если подпись не совпала ни с одним приёмником, а приёмник в процессе один — идём к нему
+  const catches = Object.values(g.by).filter((n) => n.kind === 'event' && n.ev === 'link' && g.out[n.id].length && !g.inn[n.id].length);
+  if (catches.length === 1) return catches[0];
   return g.byCode[num] || null;
 }
 
@@ -99,7 +102,7 @@ export function startRun(st, { proc, obj, chain = null, choices = {}, title = nu
 }
 
 function findRule(kind, run, node) {
-  return RULES.links.filter((r) => r.when.proc === run.proc && run.chain && (
+  return RULES.links.filter((r) => r.when.proc === run.proc && run.chain && (!r.when.chain || r.when.chain === run.chain) && (
     (kind === 'throw' && r.when.throw && r.when.throw.test(node.name)) ||
     (kind === 'done' && r.when.done && r.when.done.includes(node.code)) ||
     (kind === 'end' && r.when.end && r.when.end.test(node.name))
@@ -111,7 +114,7 @@ function applyRules(st, kind, run, node, actor) {
     const chainRuns = Object.values(st.runs).filter((x) => x.chain === run.chain);
     if (r.start) {
       if (chainRuns.some((x) => x.proc === r.start.proc)) continue;
-      const nr = startRun(st, { proc: r.start.proc, obj: run.obj, chain: run.chain, choices: r.start.choices || {}, at: r.start.at || null, actor });
+      const nr = startRun(st, { proc: r.start.proc, obj: r.start.obj || run.obj, chain: run.chain, choices: r.start.choices || {}, at: r.start.at || null, actor });
       run.hist.push({ n: node.id, t: st.clock, link: nr.id, note: r.note || null });
     }
     if (r.release) {
@@ -124,6 +127,13 @@ function applyRules(st, kind, run, node, actor) {
         tr.hist.push({ n: tn.id, code: tn.code, role: tn.role, t: st.clock, by: tn.role, released: run.id, note: r.release.note });
         leave(st, tr, tn, null, actor);
       }
+    }
+    if (r.unwait) {
+      // Снять ожидание с шага: задача становится доступной исполнителю
+      const tr = chainRuns.find((x) => x.proc === r.unwait.proc && x.status === 'active');
+      const tn = tr && nodeByCode(tr.proc, r.unwait.code);
+      const tok = tn && tr.tokens.find((k) => k.n === tn.id && k.wait);
+      if (tok) { delete tok.wait; tok.t = st.clock; if (!st._dry) notify(st, tn.role, tn.title, tr.id, tn.id); }
     }
     if (r.inject) {
       const tr = chainRuns.find((x) => x.proc === r.inject.proc);
@@ -206,11 +216,11 @@ export function arrive(st, run, id, actor, ctx = {}) {
   if (++run._steps > 4000) return; // защита от зацикливания
 
   if (n.kind === 'task') {
-    const w = RULES.waits[`${run.proc}/${n.code}`];
+    const w = RULES.waits[`${run.chain || ''}:${run.proc}/${n.code}`] || RULES.waits[`${run.proc}/${n.code}`];
     const waitOn = w && run.chain && Object.values(st.runs).some((x) => x.chain === run.chain && x.proc === w.proc && x.status === 'active');
     if (waitOn) { run.tokens.push({ n: id, t: st.clock, wait: w }); return; }
     if (isAuto(n) || n.role === 'ext' || !n.role) {
-      st.clock += stepDuration(n);
+      st.clock += (RULES.dur && RULES.dur[`${run.chain || ''}:${run.proc}/${n.code}`]) || stepDuration(n);
       run.hist.push({ n: id, code: n.code, role: n.role, t: st.clock, auto: isAuto(n), ext: n.role === 'ext' || !n.role });
       applyRules(st, 'done', run, n, actor);
       leave(st, run, n, null, actor);
@@ -226,6 +236,8 @@ export function arrive(st, run, id, actor, ctx = {}) {
       run.tokens = run.tokens.filter((k) => !(k.n === id && k.join));
     }
     if (run.tokens.some((k) => k.n === id)) return;
+    // Параллельная ветка могла уже дойти до завершающего события — процесс продолжается
+    if (run.status === 'done') { run.status = 'active'; run.ended = null; }
     run.tokens.push({ n: id, t: st.clock });
     if (n.role !== actor && !st._dry) notify(st, n.role, n.title, run.id, id);
     return;

@@ -1,7 +1,9 @@
 // Простой линейный график (SVG)
+import { useState } from 'preact/hooks';
 import { fmtNum } from './kit.jsx';
 
-export function LineChart({ series, h = 220, w = 760, yMin, yMax, xFmt = (x) => x, xTicks = 6, unit = '', marks = [], bands = [], legend = true, pad = [16, 14, 30, 44] }) {
+export function LineChart({ series, h = 220, w = 760, yMin, yMax, xFmt = (x) => x, xTicks = 6, unit = '', marks = [], bands = [], legend = true, pad = [16, 14, 30, 44], tipFmt, digits = 1 }) {
+  const [hov, setHov] = useState(null);
   const all = series.flatMap((s) => s.data.map((p) => p.y)).filter((v) => v != null);
   let lo = yMin ?? Math.min(...all), hi = yMax ?? Math.max(...all);
   if (yMin == null) lo = lo - (hi - lo) * 0.15;
@@ -24,7 +26,10 @@ export function LineChart({ series, h = 220, w = 760, yMin, yMax, xFmt = (x) => 
           ))}
         </div>
       )}
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: 'block' }}>
+      <div style={{ position: 'relative' }}>
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: 'block', cursor: 'crosshair' }}
+        onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = ((e.clientX - r.left) / r.width) * w; const i = Math.round(((x - pl) / (w - pl - pr)) * (n - 1)); setHov(i >= 0 && i < n ? { i, px: (X(i) / w) * r.width, pw: r.width } : null); }}
+        onMouseLeave={() => setHov(null)}>
         {bands.map((b) => <rect x={X(b.from)} y={pt} width={X(b.to) - X(b.from)} height={h - pt - pb} fill={b.color || '#f4f7fc'} />)}
         {bands.map((b) => b.label && <text x={X(b.from) + 6} y={pt + 13} font-size="11" fill="#6a7990">{b.label}</text>)}
         {yt.map((v) => (
@@ -53,7 +58,16 @@ export function LineChart({ series, h = 220, w = 760, yMin, yMax, xFmt = (x) => 
           </g>
         ))}
         {unit && <text x={pl} y={10} font-size="11" fill="#8794a8">{unit}</text>}
+        {hov && <line x1={X(hov.i)} x2={X(hov.i)} y1={pt} y2={h - pb} stroke="#94a1b4" stroke-dasharray="3 3" />}
+        {hov && series.map((sr) => sr.data[hov.i]?.y != null && <circle cx={X(hov.i)} cy={Y(sr.data[hov.i].y)} r="4.5" fill="#fff" stroke={sr.color} stroke-width="2.2" />)}
       </svg>
+      {hov && (
+        <div class="chart-tip" style={{ left: Math.min(hov.px + 12, hov.pw - 190) }}>
+          <b>{tipFmt ? tipFmt(xs[hov.i], hov.i) : xFmt(xs[hov.i], hov.i)}</b>
+          {series.map((sr) => sr.data[hov.i]?.y != null && <div class="r"><span><i style={{ background: sr.color }} />{sr.name}</span><span class="num">{fmtNum(sr.data[hov.i].y, digits)}{unit ? ' ' + unit : ''}</span></div>)}
+        </div>
+      )}
+      </div>
     </div>
   );
 }

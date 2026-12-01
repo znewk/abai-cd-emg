@@ -161,6 +161,57 @@ WELL[NEW_WELL.id] = NEW_WELL;
 
 export const HERO = WELL.w2117;
 
+// ---------- Сценарий Р4 «Оптимизация системы ППД»: блок на северо-западе, три ячейки заводнения ----------
+const BC = { x: -40, z: 20 };
+const injC = GEO.wells.filter((w) => w.type === 'inj' && !w.story && Math.hypot(w.x - BC.x, w.z - BC.z) < 26)
+  .sort((a, b) => Math.hypot(a.x - BC.x, a.z - BC.z) - Math.hypot(b.x - BC.x, b.z - BC.z));
+const injPick = [];
+for (const w of injC) if (injPick.length < 3 && injPick.every((o) => Math.hypot(o.x - w.x, o.z - w.z) > 9)) injPick.push(w);
+function setInj(w, num, patch) {
+  delete WELL[w.id];
+  w.num = num; w.id = 'w' + num; w.story = true; w.flowmeter = true;
+  Object.assign(w, patch);
+  WELL[w.id] = w;
+  return w;
+}
+const used = new Set();
+function around(inj, n) {
+  const c = GEO.wells.filter((w) => w.type === 'prod' && !w.story && !used.has(w.id))
+    .sort((a, b) => Math.hypot(a.x - inj.x, a.z - inj.z) - Math.hypot(b.x - inj.x, b.z - inj.z)).slice(0, n);
+  c.forEach((w) => used.add(w.id));
+  return c;
+}
+// Межскважинные связи (доля влияния нагнетательной на добывающую) — демонстрационные, как результат ABAI УЗ 2.0
+const K1 = [0.42, 0.31, 0.18, 0.12, 0.07], K2 = [0.55, 0.22, 0.15, 0.09], K3 = [0.36, 0.28, 0.2, 0.11];
+const i1 = setInj(injPick[0], '2205', { qInj: 118, status: 'work' });
+const i2 = setInj(injPick[1], '2231', { qInj: 164, status: 'work' });
+const i3 = setInj(injPick[2], '2244', { qInj: 0, status: 'stop' });
+const p1 = around(i1, 5), p2 = around(i2, 4), p3 = around(i3, 4);
+// Обводнённость у скважин ячейки с прорывом воды
+p2[0].wc = 97; p2[0].qO = +(p2[0].qL * 0.03 * 0.87).toFixed(1);
+export const P4 = {
+  block: { name: 'Блок 3 · северо-западный участок', x: BC.x, z: BC.z, r: 24 },
+  cells: [
+    { id: 'c1', inj: i1.id, title: `Ячейка нагн. скв. ${i1.num}`, problem: 'Недокомпенсация отбора, снижение пластового давления',
+      comp: 72, measure: 'Перераспределение закачки: увеличить', from: 118, to: 175, dQo: 4.1, dQw: -40, prods: p1.map((w, k) => ({ id: w.id, k: K1[k] })) },
+    { id: 'c2', inj: i2.id, title: `Ячейка нагн. скв. ${i2.num}`, problem: `Перекомпенсация, прорыв воды к скв. ${p2[0].num} (обводнённость 97%)`,
+      comp: 138, measure: 'Перераспределение закачки: снизить', from: 164, to: 95, dQo: 1.6, dQw: -230, prods: p2.map((w, k) => ({ id: w.id, k: K2[k] })) },
+    { id: 'c3', inj: i3.id, title: `Ячейка нагн. скв. ${i3.num}`, problem: 'Нагнетательная скважина в простое: негерметичность пакера',
+      comp: 0, measure: 'Ввод из бездействия после капитального ремонта', from: 0, to: 140, dQo: 2.9, dQw: -60, krs: true, prods: p3.map((w, k) => ({ id: w.id, k: K3[k] })) },
+  ],
+};
+
+// Пластовое давление, МПа: снижение в блоке 3; k — доля восстановления после мероприятий (0…1)
+export function pres(x, z, k = 0) {
+  const base = 12.2 - 1.1 * ((x / 78) ** 2 + (z / 50) ** 2) + 0.25 * Math.sin(x * 0.09) * Math.cos(z * 0.08);
+  const d = Math.hypot(x - BC.x, z - BC.z);
+  const drop = 3.0 * Math.exp(-(d * d) / (2 * 13 * 13));
+  // у ячейки с прорывом — локальный купол давления
+  const d2 = Math.hypot(x - i2.x, z - i2.z);
+  const dome = 1.4 * Math.exp(-(d2 * d2) / (2 * 5 * 5));
+  return base - drop * (1 - 0.75 * k) + dome * (1 - 0.8 * k);
+}
+
 export function fieldStats() {
   const p = GEO.wells.filter((w) => w.type === 'prod');
   const work = p.filter((w) => w.status === 'work' || w.status === 'warn' || w.status === 'alarm');
