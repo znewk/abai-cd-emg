@@ -10,9 +10,11 @@ import { nodeOf } from '../engine/exec.js';
 import { GEO, WELL, FIELD, fieldStats, NEW_WELL } from '../data/field.js';
 import { objOf, OBJ, heroDaily, heroAfter } from '../data/story.js';
 import { RunList } from './Home.jsx';
+import { WellsGrid } from './Registry.jsx';
 import { p4State } from './chain.js';
 import { go } from '../router.js';
 
+import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 const GIVES = {
   well: ['ЦИО ведёт мониторинг бурения и ремонтов круглосуточно и отвечает за ремонт скважин целиком', 'Бурение онлайн: параметры, риски осложнений и суточные сводки — автоматически', 'Ремонт от кандидата до акта в одной системе: график бригад, ход работ, акт выполненных работ', 'Подбор насосного оборудования по данным скважины и истории отказов'],
   plast: ['Постоянно действующая геолого-гидродинамическая модель — инструмент ключевых решений', 'Планирование от потенциала, а не от достигнутого', 'Единая мастер-модель для ЭМГ и КМГИ', 'Сценарии разработки, ГТМ и закачки с экономикой варианта'],
@@ -63,21 +65,14 @@ export function TwinPage({ id }) {
         <Card pad0>
           <div style={{ padding: 14 }}>
             <Field3D mode={view} focus={focus} height={500} onPick={withWells ? pickWell : undefined} layer={layer} presK={p4State(s).k} cells={cellsOn}>
-              {id === 'well' && <div class="tabs">
-                <button class={view === 'well' && focus === 'w4521' ? 'on' : ''} onClick={() => { setFocus('w4521'); setView('well'); }}>Бурение · скв. 4521</button>
-                <button class={view === 'well' && focus === 'w2117' ? 'on' : ''} onClick={() => { setFocus('w2117'); setView('well'); }}>Ремонт · скв. 2117</button>
-                {view === 'well' && !['w4521', 'w2117'].includes(focus) && <button class="on">скв. {WELL[focus]?.num}</button>}
-              </div>}
-              {id === 'prod' && <div class="tabs">
-                <button class={view === 'prod' ? 'on' : ''} onClick={() => setView('prod')}>Весь фонд</button>
-                {view === 'well' && <button class="on">скв. {WELL[focus]?.num}</button>}
-              </div>}
+              {id === 'well' && <Tabs value={view === 'well' ? focus : ''} onChange={(v) => { setFocus(v); setView('well'); }} items={[['w4521', 'Бурение · скв. 4521'], ['w2117', 'Ремонт · скв. 2117'], ...(view === 'well' && !['w4521', 'w2117'].includes(focus) ? [[focus, `скв. ${WELL[focus]?.num}`]] : [])]} />}
+              {id === 'prod' && <Tabs value={view === 'prod' ? 'all' : focus} onChange={(v) => (v === 'all' ? setView('prod') : null)} items={[['all', 'Весь фонд'], ...(view === 'well' ? [[focus, `скв. ${WELL[focus]?.num}`]] : [])]} />}
               {id === 'plast' && <>
-                <div class="tabs"><button class={view === 'blk' ? 'on' : ''} onClick={() => setView('blk')}>Блок 3</button><button class={view === 'plast' ? 'on' : ''} onClick={() => setView('plast')}>Весь пласт</button></div>
-                <div class="tabs"><button class={layer === 'pres' ? 'on' : ''} onClick={() => setLayer('pres')}>Изобары</button><button class={layer === 'sat' ? 'on' : ''} onClick={() => setLayer('sat')}>Нефтенасыщенность</button></div>
-                <div class="tabs"><button class={cellsOn ? 'on' : ''} onClick={() => setCellsOn(!cellsOn)}>Ячейки заводнения</button></div>
+                <Tabs value={view} onChange={setView} items={[['blk', 'Блок 3'], ['plast', 'Весь пласт']]} />
+                <Tabs value={layer} onChange={setLayer} items={[['pres', 'Изобары'], ['sat', 'Нефтенасыщенность']]} />
+                <Tabs value={cellsOn ? 'on' : 'off'} onChange={(v) => setCellsOn(v === 'on')} items={[['on', 'Ячейки заводнения'], ['off', 'Без ячеек']]} />
               </>}
-              {withWells && view === 'well' && <a class="btn sm" href={`#/object/${focus}`} style={{ background: 'rgba(255,255,255,.92)' }}>Карточка скв. {WELL[focus]?.num}</a>}
+              {withWells && view === 'well' && <Btn size="sm" href={`#/object/${focus}`} style={{ background: 'rgba(255,255,255,.92)' }}>Карточка скв. {WELL[focus]?.num}</Btn>}
             </Field3D>
           </div>
         </Card>
@@ -110,24 +105,24 @@ export function TwinPage({ id }) {
           </div>
         </Card>
         {isSpr() && <Card title="Процессы двойника" sub="Целевые процессы ЭМГ TO-BE: шаги, доля шагов в системах, автоматизация, ИИ" pad0>
-          <table class="tbl" style={{ marginTop: 10 }}>
-            <thead><tr><th>Процесс</th><th class="r">Шагов</th><th class="r">В системах</th><th class="r">Авто</th><th class="r">ИИ</th><th>Участники</th></tr></thead>
-            <tbody>
+          <Table size="small" className="tbl" style={{ marginTop: 10 }}>
+            <TableHead><TableRow><TableCell>Процесс</TableCell><TableCell className="r">Шагов</TableCell><TableCell className="r">В системах</TableCell><TableCell className="r">Авто</TableCell><TableCell className="r">ИИ</TableCell><TableCell>Участники</TableCell></TableRow></TableHead>
+            <TableBody>
               {procs.map((c) => {
                 const x = procStats(PROC[c]);
                 return (
-                  <tr class="click" onClick={() => go('/process/' + encodeURIComponent(c))}>
-                    <td><span class="bdg info" style={{ marginRight: 8 }}>{c}</span>{procName(c)}</td>
-                    <td class="r num">{x.steps}</td>
-                    <td class="r num">{Math.round((x.inIS / x.steps) * 100)}%</td>
-                    <td class="r num">{x.auto}</td>
-                    <td class="r num">{x.ai || '—'}</td>
-                    <td><div class="row" style={{ gap: 3 }}>{x.roles.map((r) => <Avatar role={r} s={22} />)}</div></td>
-                  </tr>
+                  <TableRow className="click" onClick={() => go('/process/' + encodeURIComponent(c))}>
+                    <TableCell><span class="bdg info" style={{ marginRight: 8 }}>{c}</span>{procName(c)}</TableCell>
+                    <TableCell className="r num">{x.steps}</TableCell>
+                    <TableCell className="r num">{Math.round((x.inIS / x.steps) * 100)}%</TableCell>
+                    <TableCell className="r num">{x.auto}</TableCell>
+                    <TableCell className="r num">{x.ai || '—'}</TableCell>
+                    <TableCell><div class="row" style={{ gap: 3 }}>{x.roles.map((r) => <Avatar role={r} s={22} />)}</div></TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </Card>}
       </div>
       <div class={`grid ${isSpr() ? 'g2' : ''}`}>
@@ -187,64 +182,8 @@ export function FieldPage() {
 }
 
 // Фонд скважин: фильтры, поиск, страницы. onPick — выбор строки (показать в 3D), кнопка «Карточка» — паспорт скважины
-export function WellTable({ ids = null, onPick, selected, pageSize = 25, initial = 'att' }) {
-  const s = st.value;
-  const ws = wellStatuses(s);
-  const [flt, setFlt] = useState(initial);
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(0);
-  const stOf = (w) => ws[w.id] || (w.type === 'inj' ? 'inj' : w.status);
-  const pool = [...GEO.wells, NEW_WELL].filter((w) => !ids || ids.has(w.id));
-  const cnt = {
-    att: pool.filter((w) => ['alarm', 'warn', 'repair', 'drill'].includes(stOf(w))).length,
-    prod: pool.filter((w) => w.type === 'prod').length,
-    inj: pool.filter((w) => w.type === 'inj').length,
-    all: pool.length,
-  };
-  const order = { alarm: 0, drill: 1, repair: 2, warn: 3, stop: 4, work: 5, inj: 6 };
-  let list = pool.filter((w) => flt === 'all' || (flt === 'att' ? ['alarm', 'warn', 'repair', 'drill'].includes(stOf(w)) : flt === 'inj' ? w.type === 'inj' : w.type === 'prod'));
-  if (q.trim()) list = pool.filter((w) => w.num.includes(q.trim()));
-  list.sort((a, b) => (order[stOf(a)] - order[stOf(b)]) || a.num.localeCompare(b.num, 'ru', { numeric: true }));
-  const pages = Math.max(1, Math.ceil(list.length / pageSize));
-  const pg = Math.min(page, pages - 1);
-  const runsOf = (id) => Object.values(s.runs).filter((x) => x.obj === id && x.status === 'active');
-  return (
-    <div>
-      <div class="row wrap" style={{ gap: 10, padding: '12px 20px' }}>
-        <Tabs value={flt} onChange={(v) => { setFlt(v); setPage(0); setQ(''); }} items={[['att', `Требуют внимания · ${cnt.att}`], ['prod', `Добывающие · ${cnt.prod}`], ['inj', `Нагнетательные · ${cnt.inj}`], ['all', `Все · ${cnt.all}`]]} />
-        <div class="search" style={{ width: 220, display: 'flex' }}><Icon n="search" s={16} /><input placeholder="Номер скважины" value={q} onInput={(e) => { setQ(e.currentTarget.value.replace(/\D/g, '')); setPage(0); }} /></div>
-        <span class="small mu sp">{list.length} {list.length % 10 === 1 && list.length % 100 !== 11 ? 'скважина' : 'скважин'}</span>
-      </div>
-      <table class="tbl">
-        <thead><tr><th>Скважина</th><th>Состояние</th><th>Способ</th><th class="r">Нефть, т/сут</th><th class="r">Жидкость, м³/сут</th><th class="r">Обводн., %</th><th>Телеметрия</th><th>В работе</th><th /></tr></thead>
-        <tbody>
-          {list.slice(pg * pageSize, pg * pageSize + pageSize).map((w) => {
-            const k = stOf(w);
-            return (
-              <tr class="click" style={{ background: selected === w.id ? '#eef4ff' : '' }} onClick={() => (onPick ? onPick(w.id) : go('/object/' + w.id))}>
-                <td class="b">скв. {w.num}</td>
-                <td><span class="row gap6"><span class="dot" style={{ background: STATUS_COLOR[k] }} />{STATUS_LABEL[k]}</span></td>
-                <td>{w.type === 'prod' ? w.gno : w.type === 'inj' ? 'нагнетательная' : 'горизонтальная'}</td>
-                <td class="r num">{w.type === 'prod' ? fmtNum(wellNow(w, k).qO, 1) : '—'}</td>
-                <td class="r num">{w.type === 'prod' ? wellNow(w, k).qL : w.type === 'inj' ? w.qInj : '—'}</td>
-                <td class="r num">{w.type === 'prod' ? w.wc : '—'}</td>
-                <td class="small">{w.type === 'prod' ? (w.isu ? 'ИСУ' : '—') + (w.pressure ? ' · давление' : '') : w.type === 'inj' ? (w.flowmeter ? 'расходомер' : '—') : 'онлайн'}</td>
-                <td>{runsOf(w.id).map((x) => <span class="bdg info" style={{ marginRight: 4 }}>{isSpr() ? x.proc : procName(x.proc)}</span>)}</td>
-                <td class="r"><a class="btn ghost sm" href={`#/object/${w.id}`} onClick={(e) => e.stopPropagation()}>Карточка</a></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {pages > 1 && (
-        <div class="row" style={{ padding: '10px 20px', gap: 8 }}>
-          <button class="btn sm" disabled={pg === 0} onClick={() => setPage(pg - 1)}>Назад</button>
-          <span class="small mu">страница {pg + 1} из {pages}</span>
-          <button class="btn sm" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)}>Далее</button>
-        </div>
-      )}
-    </div>
-  );
+export function WellTable({ ids = null, onPick, selected, initial = 'att' }) {
+  return <WellsGrid ids={ids} onPick={onPick} selected={selected} initial={initial} />;
 }
 
 export function ObjectsPage() {

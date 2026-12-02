@@ -1,3 +1,5 @@
+// Базовые компоненты интерфейса на MUI
+import { Paper, Box, Typography, Chip, Button, Avatar as MAvatar, ToggleButton, ToggleButtonGroup, LinearProgress, Stack } from '@mui/material';
 import { Icon } from './icons.jsx';
 import { roleOf, AI_STATUS, sysLabel, SYSTEMS } from '../data/catalog.js';
 import { href } from '../router.js';
@@ -9,58 +11,68 @@ export const isSpr = () => refMode.value;
 
 export function Card({ title, sub, right, children, class: cls = '', pad0, style, id }) {
   return (
-    <section class={`card ${pad0 ? 'pad0' : ''} ${cls}`} style={style} id={id}>
+    <Paper component="section" variant="outlined" className={`card ${pad0 ? 'pad0' : ''} ${cls}`} style={style} id={id}>
       {(title || right) && (
         <div class="hd">
           <div class="grow">
-            {title && <h3>{title}</h3>}
-            {sub && <div class="sub">{sub}</div>}
+            {title && <Typography component="h3" variant="h6" sx={{ fontSize: 16, fontWeight: 650 }}>{title}</Typography>}
+            {sub && <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{sub}</Typography>}
           </div>
           {right}
         </div>
       )}
       <div class="bd">{children}</div>
-    </section>
+    </Paper>
   );
 }
 
-export const Badge = ({ tone = '', children, title }) => <span class={`bdg ${tone}`} title={title}>{children}</span>;
+// tone: ok / warn / bad / info / ai / muted / line
+const TONE = { ok: 'success', warn: 'warning', bad: 'error', info: 'primary', ai: 'secondary', muted: 'default', line: 'default', '': 'default' };
+export const Badge = ({ tone = '', children, title }) => (
+  <Chip size="small" title={title} label={children} color={TONE[tone] || 'default'} variant={tone === 'line' || tone === 'muted' || tone === '' ? 'outlined' : 'filled'}
+    sx={{ fontWeight: 600, height: 22, fontSize: 12, ...(tone && tone !== 'line' && tone !== 'muted' && tone !== '' ? { bgcolor: `${TONE[tone]}.soft`, color: `${TONE[tone]}.dark` } : {}) }} />
+);
 
 export function Btn({ kind = '', size = '', icon, children, onClick, href: h, disabled, title, style }) {
-  const cls = `btn ${kind} ${size}`;
-  const inner = <>{icon && <Icon n={icon} s={16} />}{children}</>;
-  if (h) return <a class={cls} href={h} title={title} style={style}>{inner}</a>;
-  return <button class={cls} onClick={onClick} disabled={disabled} title={title} style={style}>{inner}</button>;
+  const variant = kind === 'primary' ? 'contained' : kind === 'ghost' ? 'text' : kind === 'soft' ? 'soft' : 'outlined';
+  const props = {
+    variant: variant === 'soft' ? 'contained' : variant, color: kind === 'danger' ? 'error' : 'primary', disableElevation: variant === 'soft',
+    size: size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'medium', startIcon: icon ? <Icon n={icon} s={16} /> : undefined,
+    onClick, disabled, title, style,
+    sx: { whiteSpace: 'nowrap', ...(variant === 'soft' ? { bgcolor: 'primary.soft', color: 'primary.dark', '&:hover': { bgcolor: '#dbe7fc' } } : {}), ...(variant === 'outlined' ? { borderColor: 'divider', color: 'text.primary', bgcolor: '#fff' } : {}) },
+  };
+  return h ? <Button component="a" href={h} {...props}>{children}</Button> : <Button {...props}>{children}</Button>;
 }
 
 export function Avatar({ role, s = 34 }) {
   const r = roleOf(role);
-  return <span class="av" style={{ width: s, height: s, background: r.color, fontSize: s * 0.36, borderRadius: s * 0.3 }}>{r.ini || 'ВН'}</span>;
+  return <MAvatar variant="rounded" sx={{ width: s, height: s, bgcolor: r.color, fontSize: s * 0.36, fontWeight: 700, borderRadius: `${s * 0.3}px` }}>{r.ini || 'ВН'}</MAvatar>;
 }
 
 export function RoleTag({ role }) {
   const r = roleOf(role);
-  return <span class="bdg line"><span class="dot" style={{ background: r.color }} />{r.name}</span>;
+  return <Chip size="small" variant="outlined" label={r.name} icon={<Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: r.color, ml: '8px !important' }} />} sx={{ fontWeight: 600 }} />;
 }
 
 export function Kpi({ label, value, unit, foot, tone = '', children, href: h, go: goLabel }) {
   const body = (
-    <div class="card kpi">
+    <Paper variant="outlined" className="card kpi" sx={h ? { transition: 'box-shadow .15s', '&:hover': { boxShadow: 3, borderColor: '#bcd0ef' } } : undefined}>
       <div class="l">{label}</div>
       <div class="v num">{value}{unit && <small>{unit}</small>}</div>
       {foot && <div class={`f ${tone}`}>{foot}</div>}
       {h && goLabel && <div class="go">{goLabel} →</div>}
       {children}
-    </div>
+    </Paper>
   );
   return h ? <a class="kpi-link" href={'#' + h}>{body}</a> : body;
 }
 
-export function Tabs({ items, value, onChange }) {
+// Сегментный переключатель
+export function Tabs({ items, value, onChange, size = 'small' }) {
   return (
-    <div class="tabs">
-      {items.map(([k, label]) => <button class={k === value ? 'on' : ''} onClick={() => onChange(k)}>{label}</button>)}
-    </div>
+    <ToggleButtonGroup exclusive size={size} value={value} onChange={(e, v) => v != null && onChange(v)} className="mtabs">
+      {items.map(([k, label]) => <ToggleButton value={k}>{label}</ToggleButton>)}
+    </ToggleButtonGroup>
   );
 }
 
@@ -68,30 +80,33 @@ const USER_AI = { prod: 'ИИ · в эксплуатации', test: 'ИИ · о
 export function AiBadge({ a, full }) {
   const st0 = a.st || AI_STATUS[a.status];
   const st = refMode.value || !USER_AI[st0.key] ? st0 : { ...st0, label: USER_AI[st0.key] };
-  return (
-    <span class={`bdg ${st.tone === 'ok' ? 'ok' : st.tone === 'info' ? 'info' : st.tone === 'warn' ? 'warn' : 'muted'}`} title={`${a.name} — ${st.label}`}>
-      <Icon n="ai" s={12} />{full ? `${a.name} · ${st.label}` : st.label}
-    </span>
-  );
+  const tone = st.tone === 'ok' ? 'ok' : st.tone === 'info' ? 'info' : st.tone === 'warn' ? 'warn' : 'muted';
+  return <span title={`${a.name} — ${st.label}`}><Badge tone={tone}><span class="row" style={{ gap: 4 }}><Icon n="ai" s={12} />{full ? `${a.name} · ${st.label}` : st.label}</span></Badge></span>;
 }
 
 export function SysChip({ id }) {
   const s = SYSTEMS[id];
   if (!s) return null;
-  return (
-    <span class={`chip ${s.group === 'abai' || s.group === 'data' ? 'abai' : ''}`} title={s.desc || ''}>
-      <Icon n={s.group === 'abai' ? 'layers' : s.group === 'data' ? 'data' : s.group === 'field' ? 'pump' : 'ext'} s={14} />{sysLabel(id)}
-    </span>
-  );
+  const abai = s.group === 'abai' || s.group === 'data';
+  return <Chip size="small" title={s.desc || ''} label={sysLabel(id)} variant={abai ? 'filled' : 'outlined'} icon={<Icon n={abai ? (s.group === 'data' ? 'data' : 'layers') : s.group === 'field' ? 'pump' : 'ext'} s={14} />}
+    sx={{ fontWeight: 550, ...(abai ? { bgcolor: 'primary.soft', color: 'primary.dark', '& svg': { color: 'primary.main' } } : {}) }} />;
 }
 
-export const DocChip = ({ name }) => <span class="chip doc"><Icon n="doc" s={14} />{name}</span>;
+export const DocChip = ({ name }) => <Chip size="small" variant="outlined" label={name} icon={<Icon n="doc" s={14} />} sx={{ fontWeight: 550, bgcolor: '#fff' }} />;
 
-export function Empty({ children }) { return <div class="empty">{children}</div>; }
+export function Empty({ children }) { return <Typography className="empty" variant="body2" color="text.secondary">{children}</Typography>; }
 
-export function Progress({ v }) { return <div class="progress"><i style={{ width: `${Math.round(v * 100)}%` }} /></div>; }
+export function Progress({ v }) { return <LinearProgress variant="determinate" value={Math.round(v * 100)} sx={{ height: 8, borderRadius: 99 }} />; }
 
-export const Link = ({ to, children, class: c, style }) => <a href={href(to)} class={c} style={style}>{children}</a>;
+export const Link = ({ to, children, class: c, style }) => {
+  if (c && /\bbtn\b/.test(c)) {
+    const kind = /primary/.test(c) ? 'primary' : /ghost/.test(c) ? 'ghost' : /soft/.test(c) ? 'soft' : '';
+    return <Btn kind={kind} size={/\bsm\b/.test(c) ? 'sm' : ''} href={href(to)} style={style}>{children}</Btn>;
+  }
+  return <a href={href(to)} class={c} style={style}>{children}</a>;
+};
+
+export { Stack };
 
 // ---------- Форматирование ----------
 const pad = (n) => String(n).padStart(2, '0');

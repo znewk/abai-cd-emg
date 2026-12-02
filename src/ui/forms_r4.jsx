@@ -3,12 +3,14 @@
 import { useState } from 'preact/hooks';
 import { Icon } from './icons.jsx';
 import { go } from '../router.js';
-import { Badge, fmtDur, fmtNum, Spr } from './kit.jsx';
+import { Badge, fmtDur, fmtNum, Spr, Btn } from './kit.jsx';
 import { LineChart } from './chart.jsx';
 import { Facts, Options } from './forms.jsx';
 import { Field3D } from './Field3D.jsx';
 import { WELL, P4 } from '../data/field.js';
 
+import { TextField, Checkbox, Radio as MRadio } from '@mui/material';
+import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 const W = (id) => WELL[id];
 const C = P4.cells;
 const KRS = C.find((c) => c.krs);
@@ -26,32 +28,32 @@ const PRES_A = [9.2, 9.6];
 const COMP_A = [99, 102];
 
 const cellRow = (c) => (
-  <tr>
-    <td><b>{c.title}</b><div class="xs mu">{c.problem}</div></td>
-    <td class="r num">{c.comp ? `${c.comp}%` : '—'}</td>
-    <td>{c.measure}</td>
-    <td class="r num">{c.from} → <b>{c.to}</b></td>
-    <td class="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</td>
-    <td class="r num">{c.dQw}</td>
-  </tr>
+  <TableRow>
+    <TableCell><b>{c.title}</b><div class="xs mu">{c.problem}</div></TableCell>
+    <TableCell className="r num">{c.comp ? `${c.comp}%` : '—'}</TableCell>
+    <TableCell>{c.measure}</TableCell>
+    <TableCell className="r num">{c.from} → <b>{c.to}</b></TableCell>
+    <TableCell className="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell>
+    <TableCell className="r num">{c.dQw}</TableCell>
+  </TableRow>
 );
 export const CellTable = ({ cells = C, sel, onToggle }) => (
-  <table class="tbl">
-    <thead><tr>{onToggle && <th />}<th>Ячейка заводнения</th><th class="r">Компенсация</th><th>Мероприятие</th><th class="r">Закачка, м³/сут</th><th class="r">Δ нефть, т/сут</th><th class="r">Δ вода, м³/сут</th></tr></thead>
-    <tbody>
+  <Table size="small" className="tbl">
+    <TableHead><TableRow>{onToggle && <TableCell />}<TableCell>Ячейка заводнения</TableCell><TableCell className="r">Компенсация</TableCell><TableCell>Мероприятие</TableCell><TableCell className="r">Закачка, м³/сут</TableCell><TableCell className="r">Δ нефть, т/сут</TableCell><TableCell className="r">Δ вода, м³/сут</TableCell></TableRow></TableHead>
+    <TableBody>
       {cells.map((c) => onToggle ? (
-        <tr class="click" onClick={() => onToggle(c.id)}>
-          <td><input type="checkbox" checked={sel.includes(c.id)} /></td>
-          <td><b>{c.title}</b><div class="xs mu">{c.problem}</div>{c.krs && <div style={{ marginTop: 4 }}><Badge tone="warn">потребуется капитальный ремонт</Badge></div>}</td>
-          <td class="r num">{c.comp ? `${c.comp}%` : '—'}</td>
-          <td>{c.measure}</td>
-          <td class="r num">{c.from} → <b>{c.to}</b></td>
-          <td class="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</td>
-          <td class="r num">{c.dQw}</td>
-        </tr>
+        <TableRow className="click" onClick={() => onToggle(c.id)}>
+          <TableCell><Checkbox size="small" checked={sel.includes(c.id)} sx={{ p: 0.25 }} /></TableCell>
+          <TableCell><b>{c.title}</b><div class="xs mu">{c.problem}</div>{c.krs && <div style={{ marginTop: 4 }}><Badge tone="warn">потребуется капитальный ремонт</Badge></div>}</TableCell>
+          <TableCell className="r num">{c.comp ? `${c.comp}%` : '—'}</TableCell>
+          <TableCell>{c.measure}</TableCell>
+          <TableCell className="r num">{c.from} → <b>{c.to}</b></TableCell>
+          <TableCell className="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell>
+          <TableCell className="r num">{c.dQw}</TableCell>
+        </TableRow>
       ) : cellRow(c))}
-    </tbody>
-  </table>
+    </TableBody>
+  </Table>
 );
 
 export const Map3D = ({ k = 0, cells = true, h = 420 }) => (
@@ -92,20 +94,20 @@ export function OptRun({ value = 'e417', onChange, readOnly }) {
         <div class="fact"><div class="l">Ограничения</div><div class="v" style={{ fontSize: 15 }}>компенсация текущая ≥ 1,0</div><div class="d mu">рост пластового давления ≤ 10% · закачка ≤ запаса КНС-1</div></div>
         <div class="fact"><div class="l">Расчёт</div><div class="v" style={{ fontSize: 15 }}>1 000 вариантов</div><div class="d mu">безградиентная оптимизация на модели блока 3</div></div>
       </div>
-      <table class="tbl vartbl">
-        <thead><tr>{!readOnly && <th style={{ width: 34 }} />}<th>Вариант</th><th class="r">Δ нефть за 12 мес, т</th><th class="r">Δ вода, м³</th><th class="r">Компенсация, %</th><th class="r">Δ пл. давления, %</th><th>Ограничения</th></tr></thead>
-        <tbody>{SCEN.map((x) => (
-          <tr class={`${readOnly ? '' : 'click'} ${x.id === value ? 'sel' : ''} ${x.best ? 'best' : ''}`} onClick={() => !readOnly && onChange && onChange(x.id)}>
-            {!readOnly && <td><span class={`radio ${x.id === value ? 'on' : ''}`} /></td>}
-            <td>{x.best ? <b>{x.name}</b> : x.name}{x.best && <div style={{ marginTop: 4 }}><Badge tone="ok">рекомендован системой</Badge></div>}</td>
-            <td class="r num">{x.oil ? `+${fmtNum(x.oil)}` : '—'}</td>
-            <td class="r num">{x.water ? fmtNum(x.water) : '—'}</td>
-            <td class="r num">{x.comp}</td>
-            <td class="r num">{x.dp > 0 ? '+' : ''}{fmtNum(x.dp, 1)}</td>
-            <td>{x.ok ? <Badge tone="ok">выполнены</Badge> : x.id === 'e0' ? <span class="xs mu">база для сравнения</span> : <Badge tone="warn">{x.comp < 100 ? 'компенсация < 1,0' : 'превышен рост давления'}</Badge>}</td>
-          </tr>
-        ))}</tbody>
-      </table>
+      <Table size="small" className="tbl vartbl">
+        <TableHead><TableRow>{!readOnly && <TableCell style={{ width: 34 }} />}<TableCell>Вариант</TableCell><TableCell className="r">Δ нефть за 12 мес, т</TableCell><TableCell className="r">Δ вода, м³</TableCell><TableCell className="r">Компенсация, %</TableCell><TableCell className="r">Δ пл. давления, %</TableCell><TableCell>Ограничения</TableCell></TableRow></TableHead>
+        <TableBody>{SCEN.map((x) => (
+          <TableRow className={`${readOnly ? '' : 'click'} ${x.id === value ? 'sel' : ''} ${x.best ? 'best' : ''}`} onClick={() => !readOnly && onChange && onChange(x.id)}>
+            {!readOnly && <TableCell><MRadio size="small" checked={x.id === value} sx={{ p: 0.25 }} /></TableCell>}
+            <TableCell>{x.best ? <b>{x.name}</b> : x.name}{x.best && <div style={{ marginTop: 4 }}><Badge tone="ok">рекомендован системой</Badge></div>}</TableCell>
+            <TableCell className="r num">{x.oil ? `+${fmtNum(x.oil)}` : '—'}</TableCell>
+            <TableCell className="r num">{x.water ? fmtNum(x.water) : '—'}</TableCell>
+            <TableCell className="r num">{x.comp}</TableCell>
+            <TableCell className="r num">{x.dp > 0 ? '+' : ''}{fmtNum(x.dp, 1)}</TableCell>
+            <TableCell>{x.ok ? <Badge tone="ok">выполнены</Badge> : x.id === 'e0' ? <span class="xs mu">база для сравнения</span> : <Badge tone="warn">{x.comp < 100 ? 'компенсация < 1,0' : 'превышен рост давления'}</Badge>}</TableCell>
+          </TableRow>
+        ))}</TableBody>
+      </Table>
       {!cur.ok && cur.id !== 'e0' && <div class="warnline"><Icon n="warn" s={16} />Вариант нарушает ограничения: {cur.comp < 100 ? 'компенсация отбора останется ниже 1,0' : 'рост пластового давления превысит 10%'}.</div>}
       <div>
         <div class="small b">Прогноз добычи нефти блока 3, т/сут · {cur.name.replace(/:.*/, '').toLowerCase()}</div>
@@ -123,26 +125,26 @@ export function CellsExplorer({ sel, onToggle, k = 0, h = 430 }) {
   return (
     <div>
       <Field3D mode="blk" focus="blk" layer="pres" presK={k} cells height={h} legend={false} cellFocus={focus} onPick={pick}>
-        {focus && <button class="btn sm" style={{ background: 'rgba(255,255,255,.94)' }} onClick={() => setFocus(null)}>Все ячейки</button>}
+        {focus && <Btn size="sm" style={{ background: 'rgba(255,255,255,.94)' }} onClick={() => setFocus(null)}>Все ячейки</Btn>}
       </Field3D>
       <IsoLegend />
-      <div style={{ overflowX: 'auto', marginTop: 12 }}><table class="tbl celltbl">
-        <thead><tr>{onToggle && <th style={{ width: 34 }} />}<th>Ячейка заводнения</th><th class="r">Компенсация</th><th>Мероприятие</th><th class="r">Закачка, м³/сут</th><th class="r">Δ нефть, т/сут</th><th class="r">Δ вода, м³/сут</th><th /></tr></thead>
-        <tbody>
+      <div style={{ overflowX: 'auto', marginTop: 12 }}><Table size="small" className="tbl celltbl">
+        <TableHead><TableRow>{onToggle && <TableCell style={{ width: 34 }} />}<TableCell>Ячейка заводнения</TableCell><TableCell className="r">Компенсация</TableCell><TableCell>Мероприятие</TableCell><TableCell className="r">Закачка, м³/сут</TableCell><TableCell className="r">Δ нефть, т/сут</TableCell><TableCell className="r">Δ вода, м³/сут</TableCell><TableCell /></TableRow></TableHead>
+        <TableBody>
           {C.map((c) => (
             <>
-              <tr class={`click ${focus === c.id ? 'sel' : ''}`} onClick={() => setFocus(focus === c.id ? null : c.id)}>
-                {onToggle && <td onClick={(e) => { e.stopPropagation(); onToggle(c.id); }}><input type="checkbox" checked={sel.includes(c.id)} /></td>}
-                <td><b>{c.title}</b><div class="xs mu">{c.problem}</div>{c.krs && <div style={{ marginTop: 4 }}><Badge tone="warn">потребуется капитальный ремонт</Badge></div>}</td>
-                <td class="r num">{c.comp ? `${c.comp}%` : '—'}</td>
-                <td>{c.measure}</td>
-                <td class="r num">{c.from} → <b>{c.to}</b></td>
-                <td class="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</td>
-                <td class="r num">{c.dQw}</td>
-                <td class="r"><Icon n={focus === c.id ? 'chevd' : 'chev'} s={16} c="#94a1b4" /></td>
-              </tr>
+              <TableRow className={`click ${focus === c.id ? 'sel' : ''}`} onClick={() => setFocus(focus === c.id ? null : c.id)}>
+                {onToggle && <TableCell onClick={(e) => { e.stopPropagation(); onToggle(c.id); }}><Checkbox size="small" checked={sel.includes(c.id)} sx={{ p: 0.25 }} /></TableCell>}
+                <TableCell><b>{c.title}</b><div class="xs mu">{c.problem}</div>{c.krs && <div style={{ marginTop: 4 }}><Badge tone="warn">потребуется капитальный ремонт</Badge></div>}</TableCell>
+                <TableCell className="r num">{c.comp ? `${c.comp}%` : '—'}</TableCell>
+                <TableCell>{c.measure}</TableCell>
+                <TableCell className="r num">{c.from} → <b>{c.to}</b></TableCell>
+                <TableCell className="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell>
+                <TableCell className="r num">{c.dQw}</TableCell>
+                <TableCell className="r"><Icon n={focus === c.id ? 'chevd' : 'chev'} s={16} c="#94a1b4" /></TableCell>
+              </TableRow>
               {focus === c.id && (
-                <tr class="detail"><td colSpan={onToggle ? 8 : 7}>
+                <TableRow className="detail"><TableCell colSpan={onToggle ? 8 : 7}>
                   <div class="row wrap" style={{ gap: 18, alignItems: 'flex-start' }}>
                     <div style={{ minWidth: 220 }}>
                       <div class="xs mu b" style={{ textTransform: 'uppercase', letterSpacing: '.05em' }}>Нагнетательная</div>
@@ -164,12 +166,12 @@ export function CellsExplorer({ sel, onToggle, k = 0, h = 430 }) {
                       })}
                     </div>
                   </div>
-                </td></tr>
+                </TableCell></TableRow>
               )}
             </>
           ))}
-        </tbody>
-      </table></div>
+        </TableBody>
+      </Table></div>
       {sel && (
         <div class="row" style={{ gap: 16, marginTop: 12 }}>
           <Badge tone="ok">Δ нефть +{fmtNum(C.filter((c) => sel.includes(c.id)).reduce((a, c) => a + c.dQo, 0), 1)} т/сут</Badge>
@@ -218,21 +220,53 @@ export const S1 = {
     actions: [{ label: 'Направить на согласование', primary: true, data: (vv) => ({ sel: vv.sel, var: vv.var }), dur: 70 * 60000 }],
   }),
 
-  'Р4/4.5': ({ run }) => {
+  'Р4/4.5': ({ run, s }) => {
     const sel = C.filter((c) => (run.data.sel || C.map((x) => x.id)).includes(c.id));
+    const vr = SCEN.find((x) => x.id === run.data.var) || SCEN[1];
+    const note = s?.notes?.['C1:a2'];
+    const dqo = sel.reduce((a, c) => a + c.dQo, 0);
     return {
       title: 'Согласовать перечень мероприятий по ППД',
-      lead: 'ЦИО сформировал перечень мероприятий по блоку 3. После согласования система проверит пропускную способность инфраструктуры, а ремонт нагнетательной скважины автоматически попадёт в график КРС.',
+      lead: 'ЦИО сформировал перечень мероприятий по блоку 3 на основе расчёта ABAI УЗ 2.0 (Optimize). Ниже — основание, расчёт вариантов, перечень, оценка эффекта и риски. После согласования система проверит пропускную способность инфраструктуры, а ремонт нагнетательной скважины попадёт в график КРС.',
       blocks: [
-        { h: 'Перечень мероприятий', icon: 'list', body: (
+        { h: 'Основание · энергетическое состояние блока 3', icon: 'plast', body: (
           <>
-            <CellTable cells={sel} />
-            <div class="row" style={{ gap: 16, marginTop: 12 }}>
-              <Badge tone="ok">Δ нефть +{fmtNum(sel.reduce((a, c) => a + c.dQo, 0), 1)} т/сут</Badge>
-              <Badge tone="info">Δ вода {sel.reduce((a, c) => a + c.dQw, 0)} м³/сут</Badge>
+            <Facts items={[
+              { l: 'Пластовое давление', v: '8,9', u: 'МПа', d: 'начальное 12,2 · −1,7 за год', tone: 'bad' },
+              { l: 'Компенсация отбора', v: '84', u: '%', d: 'норматив ≥ 100%', tone: 'bad' },
+              { l: 'Нагнетательных', v: '3', d: `скв. ${KRSN} в простое`, tone: 'bad' },
+              { l: 'Добыча нефти блока', v: fmtNum(BLOCK_QO, 1), u: 'т/сут' },
+            ]} />
+            <div class="grid g2" style={{ gap: 14, marginTop: 12 }}>
+              <div><div class="small b">Пластовое давление, МПа</div><LineChart h={150} w={520} series={[{ name: 'Факт', color: '#c9363c', data: MONTHS.map((m, i) => ({ x: m, y: PRES[i] })), dots: true, area: true }]} xTicks={6} legend={false} /></div>
+              <div><div class="small b">Компенсация отбора, %</div><LineChart h={150} w={520} series={[{ name: 'Факт', color: '#1f5fd1', data: MONTHS.map((m, i) => ({ x: m, y: COMP[i] })), dots: true }, { name: 'Норматив', color: '#128458', dash: true, data: MONTHS.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} legend={false} /></div>
             </div>
           </>
         ) },
+        { h: 'Расчёт вариантов · ABAI УЗ 2.0, модуль Optimize', icon: 'layers', body: (
+          <>
+            <div class="sysres" style={{ marginBottom: 12 }}><span class="ic"><Icon n="check" s={15} /></span><div><div class="b">ЦИО выбрал: {vr.name.replace(/^Лучший вариант: /, '')}</div><div class="xs mu">{vr.best ? 'Совпадает с рекомендацией системы' : 'Отличается от рекомендации системы'} · Δ нефть за 12 мес +{fmtNum(vr.oil)} т · компенсация {vr.comp}%</div></div></div>
+            <OptRun value={vr.id} readOnly />
+          </>
+        ) },
+        { h: 'Перечень мероприятий', icon: 'list', body: <CellsExplorer sel={sel.map((c) => c.id)} h={360} /> },
+        { h: 'Оценка эффекта и затрат', icon: 'prod', body: <Facts items={[
+          { l: 'Δ нефть', v: '+' + fmtNum(dqo, 1), u: 'т/сут', d: `+${fmtNum(vr.oil)} т за 12 месяцев`, tone: 'ok' },
+          { l: 'Δ попутная вода', v: fmtNum(sel.reduce((a, c) => a + c.dQw, 0)), u: 'м³/сут', d: `${fmtNum(vr.water)} м³ за 12 месяцев`, tone: 'ok' },
+          { l: 'Затраты', v: sel.some((c) => c.krs) ? '1 КРС' : 'режимные', d: sel.some((c) => c.krs) ? `замена пакера · 64 ч бригады` : 'без ремонтов' },
+          { l: 'Окупаемость затрат', v: '< 2', u: 'мес', d: 'расчёт Optimize, сценарий цен ЭМГ' },
+        ]} /> },
+        { h: 'Риски и контроль', icon: 'warn', body: (
+          <div class="col" style={{ gap: 6 }}>
+            {[
+              ['Прорыв воды в ячейке нагн. скв. ' + W(C[1].inj).num, 'закачка снижается до 95 м³/сут; контроль закачки по компенсации отбора'],
+              ['Пропускная способность КНС-1', 'проверит система после согласования (шаг 4.6)'],
+              ['Срок ремонта нагн. скв. ' + KRSN, 'окно бригады КРС-4 через 2 сут · норма 64 ч'],
+              ['Реакция добывающих скважин', 'прогноз начала реакции 12–20 сут · мониторинг 30 сут'],
+            ].map(([a, b]) => <div class="row small" style={{ alignItems: 'flex-start' }}><span class="dot" style={{ background: '#e7a01b', marginTop: 6 }} /><div><b>{a}</b><span class="mu"> — {b}</span></div></div>)}
+          </div>
+        ) },
+        note && { h: 'Комментарий ЦИО', icon: 'user', body: <div class="sysres"><span class="ic"><Icon n="user" s={15} /></span><div class="small">«{note}»</div></div> },
         sel.some((c) => c.krs) && { h: 'Связанные работы', icon: 'pump', body: <div class="sysres"><span class="ic"><Icon n="link" s={15} /></span><div><div class="b">Капитальный ремонт нагн. скв. {KRSN}</div><div class="xs mu">Негерметичность пакера · после согласования заявка поступит в оперативный график КРС</div></div></div> },
       ].filter(Boolean),
       actions: [{ label: 'Согласовать', primary: true, dur: 3 * 3600000 }],
@@ -272,10 +306,10 @@ export const S1 = {
     title: 'Разработать план работ на КРС',
     lead: 'План работ готовится по шаблону; данные скважины подставлены из ABAI БД 2.0.',
     blocks: [{ h: 'Операции', icon: 'list', body: (
-      <table class="tbl">
-        <thead><tr><th>№</th><th>Операция</th><th class="r">Норма, ч</th></tr></thead>
-        <tbody>{[['Глушение скважины', 6], ['Подъём НКТ с пакером', 10], ['Шаблонирование и ревизия эксплуатационной колонны', 12], ['Спуск НКТ с новым пакером', 12], ['Опрессовка', 8], ['Освоение под закачку', 16]].map(([o, h], i) => <tr><td>{i + 1}</td><td>{o}</td><td class="r">{h}</td></tr>)}</tbody>
-      </table>
+      <Table size="small" className="tbl">
+        <TableHead><TableRow><TableCell>№</TableCell><TableCell>Операция</TableCell><TableCell className="r">Норма, ч</TableCell></TableRow></TableHead>
+        <TableBody>{[['Глушение скважины', 6], ['Подъём НКТ с пакером', 10], ['Шаблонирование и ревизия эксплуатационной колонны', 12], ['Спуск НКТ с новым пакером', 12], ['Опрессовка', 8], ['Освоение под закачку', 16]].map(([o, h], i) => <TableRow><TableCell>{i + 1}</TableCell><TableCell>{o}</TableCell><TableCell className="r">{h}</TableCell></TableRow>)}</TableBody>
+      </Table>
     ) }],
     actions: [{ label: 'Направить план работ', primary: true }],
   }),
@@ -284,10 +318,10 @@ export const S1 = {
     title: `Выполнить капитальный ремонт нагн. скв. ${KRSN}`,
     lead: 'Ход работ поступает с агрегата (АПК ДЭЛ-140/150) в ABAI Цифровой мониторинг ТКРС; наряд-допуск — в ЭНД. Подтвердите завершение работ.',
     blocks: [{ h: 'Ход работ', icon: 'clock', body: (
-      <table class="tbl">
-        <thead><tr><th>Операция</th><th class="r">Норма, ч</th><th class="r">Факт, ч</th></tr></thead>
-        <tbody>{[['Глушение скважины', 6, 5.5], ['Подъём НКТ с пакером', 10, 10.5], ['Шаблонирование и ревизия колонны', 12, 11], ['Спуск НКТ с новым пакером', 12, 12.5], ['Опрессовка', 8, 7], ['Освоение под закачку', 16, 15]].map(([o, n, f]) => <tr><td>{o}</td><td class="r">{n}</td><td class="r b">{f}</td></tr>)}</tbody>
-      </table>
+      <Table size="small" className="tbl">
+        <TableHead><TableRow><TableCell>Операция</TableCell><TableCell className="r">Норма, ч</TableCell><TableCell className="r">Факт, ч</TableCell></TableRow></TableHead>
+        <TableBody>{[['Глушение скважины', 6, 5.5], ['Подъём НКТ с пакером', 10, 10.5], ['Шаблонирование и ревизия колонны', 12, 11], ['Спуск НКТ с новым пакером', 12, 12.5], ['Опрессовка', 8, 7], ['Освоение под закачку', 16, 15]].map(([o, n, f]) => <TableRow><TableCell>{o}</TableCell><TableCell className="r">{n}</TableCell><TableCell className="r b">{f}</TableCell></TableRow>)}</TableBody>
+      </Table>
     ) }],
     actions: [{ label: 'Подтвердить завершение работ', primary: true, dur: 61.5 * 3600000 }],
   }),
@@ -324,13 +358,12 @@ export const S1 = {
       lead: `Перечень согласован, инфраструктура проверена системой, нагн. скв. ${KRSN} принята из ремонта. Утвердите режимы закачки — наряды-допуски подготовлены в ЭНД.`,
       blocks: [
         { h: 'Режимы закачки', icon: 'pump', body: (
-          <table class="tbl">
-            <thead><tr><th>Скважина</th><th>Мероприятие</th><th class="r">Было, м³/сут</th><th class="r">Станет, м³/сут</th></tr></thead>
-            <tbody>{sel.map((c) => <tr><td><b>нагн. скв. {W(c.inj).num}</b></td><td>{c.measure}</td><td class="r num">{c.from}</td><td class="r num b">{c.to}</td></tr>)}</tbody>
-          </table>
+          <Table size="small" className="tbl">
+            <TableHead><TableRow><TableCell>Скважина</TableCell><TableCell>Мероприятие</TableCell><TableCell className="r">Было, м³/сут</TableCell><TableCell className="r">Станет, м³/сут</TableCell></TableRow></TableHead>
+            <TableBody>{sel.map((c) => <TableRow><TableCell><b>нагн. скв. {W(c.inj).num}</b></TableCell><TableCell>{c.measure}</TableCell><TableCell className="r num">{c.from}</TableCell><TableCell className="r num b">{c.to}</TableCell></TableRow>)}</TableBody>
+          </Table>
         ) },
         { h: 'Контроль закачки', icon: 'flow', body: <Facts items={[{ l: 'Режим', v: 'по компенсации отбора', d: 'закачка следует за отбором реагирующих скважин' }, { l: 'Коэффициент компенсации', v: '1,0' }, { l: 'Радиус влияния', v: '1 000', u: 'м' }]} /> },
-        { h: 'Проверка инфраструктуры', icon: 'infra', body: <Facts items={[{ l: 'КНС-1, загрузка', v: '86', u: '%', d: 'было 78% · запас есть', tone: 'ok' }, { l: 'Водовод ВРП-3', v: 'в норме', tone: 'ok' }, { l: 'Ограничения', v: 'не выявлены', tone: 'ok' }]} /> },
         { h: 'ИИ на шаге', icon: 'ai', ai: true },
       ],
       actions: [{ label: 'Утвердить режимы и выдать наряды', primary: true, dur: 2 * 3600000 }],
@@ -362,7 +395,7 @@ export const S1 = {
           { l: 'Согласование → скважина из ремонта', v: t1 && t2 ? fmtDur(t2 - t1) : '—' },
           { l: 'Запуск режимов → оценка эффекта', v: t3 ? '30 сут' : '—' },
         ]} /> },
-        { h: 'Выводы', icon: 'doc', body: (set, v) => <textarea class="inp" style={{ width: '100%' }} value={v.note} onInput={(e) => set('note', e.currentTarget.value)} /> },
+        { h: 'Выводы', icon: 'doc', body: (set, v) => <TextField multiline minRows={3} fullWidth value={v.note} onChange={(e) => set('note', e.target.value)} /> },
       ],
       init: { note: 'Компенсация отбора восстановлена до 102%, падение пластового давления остановлено. Прорыв воды в ячейке нагн. скв. 2231 устранён снижением закачки. Рекомендация: включить блок 3 в актуализацию ГГДМ.' },
       actions: [{ label: 'Утвердить анализ', primary: true }],

@@ -8,13 +8,15 @@ import { LineChart } from './chart.jsx';
 import { ROLES } from '../data/catalog.js';
 import { st, role, mutate } from '../state.js';
 import { route, go } from '../router.js';
-import { GEO, WELL, NODE, FIELD, P4, fieldStats, NEW_WELL } from '../data/field.js';
+import { GEO, WELL, NODE, FIELD, P4, fieldStats, NEW_WELL, BLOCKS, BLOCK, inBlock } from '../data/field.js';
 import { heroDaily, heroAfter } from '../data/story.js';
 import { WORKS, workState, signalsFor, takeSignal } from '../data/works.js';
 import { WellTable } from './Asset.jsx';
 import { CellsExplorer, MONTHS, PRES, COMP } from './forms_r4.jsx';
 import { p4State } from './chain.js';
+import { ObjTabs, WellRegime, WellDesign, WellHistory, WellAround, WellDocs, BlockEnergy, BlockMeasures, BlockDocs } from './ObjTabs.jsx';
 
+import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 // ---------- Подробности скважины (демонстрационные, детерминированные по номеру) ----------
 function rng(seed) { let a = seed; return () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; }; }
 const d2 = (n) => String(n).padStart(2, '0');
@@ -101,6 +103,7 @@ export function WorkAction({ objId, s, compact }) {
 // ---------- Карточка скважины ----------
 export function WellPage({ id }) {
   const s = st.value;
+  const [tab, setTab] = useState('ov');
   const w = WELL[id];
   if (!w) return <div class="page"><Empty>Скважина не найдена</Empty></div>;
   const ws = wellStatuses(s);
@@ -132,7 +135,15 @@ export function WellPage({ id }) {
       </div>
       <WorkAction objId={id} s={s} />
       {krs && !objWork(s, id).wid && workState(s, 'C1').exists && <div class="workbar"><Icon n="flow" s={18} c="#1f5fd1" /><div class="grow"><b>{WORKS.C1.title}</b></div><Btn size="sm" href="#/work/C1">Открыть работу</Btn></div>}
-      <div class="grid g2" style={{ marginBottom: 18, marginTop: 14 }}>
+      <div style={{ marginTop: 14 }} />
+      <ObjTabs value={tab} onChange={setTab} items={w.type === 'drill' ? [['ov', 'Обзор'], ['near', 'Окружение'], ['docs', 'Документы']] : [['ov', 'Обзор'], ['reg', w.type === 'inj' ? 'Режим закачки' : 'Режим и замеры'], ['des', 'Конструкция и оборудование'], ['hist', 'Ремонты и исследования'], ['near', 'Окружение'], ['docs', 'Документы']]} />
+      {tab === 'reg' && <WellRegime w={w} k={k} p={p} s={s} />}
+      {tab === 'des' && <WellDesign w={w} p={p} />}
+      {tab === 'hist' && <WellHistory w={w} p={p} />}
+      {tab === 'near' && <WellAround w={w} s={s} />}
+      {tab === 'docs' && <WellDocs w={w} p={p} s={s} />}
+      {tab === 'ov' && <>
+      <div class="grid g2" style={{ marginBottom: 18 }}>
         <div class="col" style={{ gap: 14 }}>
           {diag && (
             <div class={`diag ${diag.tone}`}>
@@ -158,30 +169,6 @@ export function WellPage({ id }) {
         </div>
         <Card pad0><div style={{ padding: 14 }}><Field3D mode="well" focus={w.id} height={470} /></div></Card>
       </div>
-      {w.type !== 'drill' && (
-        <div class="grid g2" style={{ marginBottom: 18 }}>
-          <Card title="Оборудование и конструкция">
-            <table class="tbl kv">
-              <tbody>
-                <tr><td class="mu">{w.type === 'prod' ? 'Насос' : 'Пакер'}</td><td class="b">{p.equip.model}</td></tr>
-                <tr><td class="mu">{w.type === 'prod' ? 'Привод' : 'Распределительный пункт'}</td><td>{p.equip.drive}</td></tr>
-                <tr><td class="mu">Глубина спуска</td><td>{p.equip.depth}</td></tr>
-                <tr><td class="mu">Наработка</td><td>{p.equip.run} сут{p.mrp ? ` · МРП по фонду ${p.mrp} сут` : ''}</td></tr>
-                <tr><td class="mu">Интервал перфорации</td><td>{p.perf}</td></tr>
-                <tr><td class="mu">Забой</td><td>{p.bottom}</td></tr>
-                <tr><td class="mu">Год ввода</td><td>{p.spud}</td></tr>
-              </tbody>
-            </table>
-          </Card>
-          <Card title="События по скважине">
-            <div class="col" style={{ gap: 0 }}>
-              {p.events.map((e) => (
-                <div class="evline"><span class="t">{e.t}</span><div class="grow"><div class="b small">{e.e}</div><div class="xs mu">{e.d}</div></div></div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      )}
       {series ? (
         <Card title="Добыча нефти, т/сут" sub="Суточные данные ЦД добычи">
           <LineChart h={230} w={1300} unit="т/сут" series={[{ name: 'Факт', color: '#1f5fd1', data: series.map((x) => ({ x: x.x, y: x.y || null })), area: true }, { name: 'Режим', color: '#128458', dash: true, data: series.map((x) => ({ x: x.x, y: x.plan })) }]} xFmt={(x) => `${d2(x.getDate())}.${d2(x.getMonth() + 1)}`} xTicks={10} yMin={0} />
@@ -191,6 +178,7 @@ export function WellPage({ id }) {
           <LineChart h={230} w={1300} series={[{ name: 'Нефть, т/сут', color: '#1f5fd1', data: p.hist.map((x) => ({ x: x.x, y: x.qO })), area: true }, { name: 'Жидкость, м³/сут', color: '#94a1b4', dash: true, data: p.hist.map((x) => ({ x: x.x, y: x.qL })) }]} xTicks={12} yMin={0} />
         </Card>
       )}
+      </>}
     </div>
   );
 }
@@ -200,6 +188,7 @@ const BLOCK_WELLS = new Set(P4.cells.flatMap((c) => [c.inj, ...c.prods.map((p) =
 
 export function BlockPage() {
   const s = st.value;
+  const [tab, setTab] = useState('ov');
   const p4 = p4State(s);
   const fin = p4.k >= 1;
   const prods = P4.cells.flatMap((c) => c.prods.map((p) => WELL[p.id]));
@@ -224,7 +213,12 @@ export function BlockPage() {
         <Kpi label="Добыча нефти блока" value={fmtNum(qO + (fin ? 7.9 : 0), 1)} unit="т/сут" foot={fin ? '+7,9 т/сут после мероприятий' : `${prods.length} добывающих скважин`} />
         <Kpi label="Обводнённость средняя" value={wc} unit="%" foot="по добывающим скважинам блока" />
       </div>
-      <div class="grid g21" style={{ marginBottom: 18 }}>
+      <ObjTabs value={tab} onChange={setTab} items={[['ov', 'Обзор'], ['en', 'Энергетическое состояние'], ['fund', `Фонд скважин · ${BLOCK_WELLS.size}`], ['meas', 'Мероприятия и работы'], ['docs', 'Документы']]} />
+      {tab === 'en' && <BlockEnergy s={s} />}
+      {tab === 'fund' && <Card pad0><WellTable ids={BLOCK_WELLS} initial="all" /></Card>}
+      {tab === 'meas' && <BlockMeasures s={s} />}
+      {tab === 'docs' && <BlockDocs s={s} />}
+      {tab === 'ov' && <div class="grid g21" style={{ marginBottom: 18 }}>
         <Card title="Ячейки заводнения" sub="Выберите ячейку — модель покажет связи нагнетательной скважины с добывающими">
           <CellsExplorer k={p4.k} h={430} />
         </Card>
@@ -232,20 +226,19 @@ export function BlockPage() {
           <Card title="Пластовое давление, МПа"><LineChart h={190} w={560} unit="МПа" series={[{ name: 'Среднее по блоку', color: fin ? '#1f5fd1' : '#c9363c', data: months.map((m, i) => ({ x: m, y: pres[i] })), area: true, dots: true }]} xTicks={6} legend={false} /></Card>
           <Card title="Компенсация отбора, %"><LineChart h={190} w={560} unit="%" series={[{ name: 'Факт', color: '#1f5fd1', data: months.map((m, i) => ({ x: m, y: comp[i] })), dots: true }, { name: 'Норматив', color: '#128458', dash: true, data: months.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} digits={0} /></Card>
         </div>
-      </div>
-      <Card title="Скважины блока" pad0><WellTable ids={BLOCK_WELLS} initial="all" /></Card>
+      </div>}
     </div>
   );
 }
 
 // ---------- Карточка выбранного объекта на карте ----------
-function ObjCard({ id, s, onClose, onSection, onSelect }) {
+export function ObjCard({ id, s, onClose, onSection, onSelect }) {
   const ws = wellStatuses(s);
   const w = WELL[id];
   if (id === 'blk3') {
     const p4 = p4State(s);
     return (
-      <Card title="Блок 3" sub="Северо-западный участок · система ППД" right={<button class="btn ghost sm" onClick={onClose}><Icon n="back" s={14} />Назад</button>}>
+      <Card title="Блок 3" sub="Северо-западный участок · система ППД" right={<Btn kind="ghost" size="sm" onClick={onClose}><Icon n="back" s={14} />Назад</Btn>}>
         <div class="facts" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <div class={`fact ${p4.k >= 1 ? 'ok' : 'bad'}`}><div class="l">Пластовое давление</div><div class="v">{p4.k >= 1 ? '9,6' : '8,9'}<small> МПа</small></div></div>
           <div class={`fact ${p4.k >= 1 ? 'ok' : 'bad'}`}><div class="l">Компенсация</div><div class="v">{p4.k >= 1 ? '102' : '84'}<small> %</small></div></div>
@@ -260,7 +253,7 @@ function ObjCard({ id, s, onClose, onSection, onSelect }) {
     const now = wellNow(w, k);
     const p = wellProfile(w, k);
     return (
-      <Card title={`скв. ${w.num}`} sub={w.type === 'prod' ? `добывающая · ${w.gno}` : w.type === 'inj' ? 'нагнетательная' : 'горизонтальная · бурение'} right={<button class="btn ghost sm" onClick={onClose}><Icon n="back" s={14} />Назад</button>}>
+      <Card title={`скв. ${w.num}`} sub={w.type === 'prod' ? `добывающая · ${w.gno}` : w.type === 'inj' ? 'нагнетательная' : 'горизонтальная · бурение'} right={<Btn kind="ghost" size="sm" onClick={onClose}><Icon n="back" s={14} />Назад</Btn>}>
         <div class="row" style={{ gap: 8, marginBottom: 10 }}><span class="dot" style={{ background: STATUS_COLOR[k], width: 10, height: 10 }} /><b class="small">{STATUS_LABEL[k]}</b></div>
         {w.type === 'prod' && <div class="facts" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <div class="fact"><div class="l">Нефть</div><div class="v">{fmtNum(now.qO, 1)}<small> т/сут</small></div></div>
@@ -277,6 +270,23 @@ function ObjCard({ id, s, onClose, onSection, onSelect }) {
       </Card>
     );
   }
+  if (BLOCK[id]) {
+    const b = BLOCK[id];
+    const wl = GEO.wells.filter((x) => inBlock(b, x.x, x.z));
+    const pr = wl.filter((x) => x.type === 'prod');
+    const att = pr.filter((x) => ['alarm', 'warn', 'repair'].includes(ws[x.id] || x.status));
+    return (
+      <Card title={b.name} sub={b.sub} right={<Btn kind="ghost" size="sm" onClick={onClose}><Icon n="back" s={14} />Назад</Btn>}>
+        <div class="facts" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <div class="fact"><div class="l">Добывающих</div><div class="v">{pr.length}</div></div>
+          <div class="fact"><div class="l">Нагнетательных</div><div class="v">{wl.filter((x) => x.type === 'inj').length}</div></div>
+          <div class="fact"><div class="l">Нефть</div><div class="v">{fmtNum(pr.reduce((a, x) => a + wellNow(x, ws[x.id] || x.status).qO, 0), 1)}<small> т/сут</small></div></div>
+          <div class="fact"><div class="l">Требуют внимания</div><div class="v">{att.length}</div></div>
+        </div>
+        {att.length > 0 && <div style={{ marginTop: 12 }}>{att.slice(0, 5).map((x) => { const kk = ws[x.id] || x.status; return <div class="linkrow" style={{ cursor: 'pointer' }} onClick={() => onSelect(x.id)}><span class="dot" style={{ background: STATUS_COLOR[kk] }} /><span class="b" style={{ width: 80 }}>скв. {x.num}</span><span class="xs mu">{STATUS_LABEL[kk]}</span></div>; })}</div>}
+      </Card>
+    );
+  }
   const n = NODE[id];
   if (!n) return null;
   const wells = GEO.wells.filter((x) => x.agzu === id || x.vrp === id || (id === 'dns1' && x.type === 'prod') || (id === 'kns1' && x.type === 'inj'));
@@ -284,7 +294,7 @@ function ObjCard({ id, s, onClose, onSection, onSelect }) {
   const att = prods.filter((x) => ['alarm', 'warn', 'repair'].includes(ws[x.id] || x.status));
   const kind = id.startsWith('agzu') ? 'Автоматизированная групповая замерная установка' : id === 'dns1' ? 'Дожимная насосная станция' : id === 'kns1' ? 'Кустовая насосная станция' : id.startsWith('vrp') ? 'Водораспределительный пункт' : 'Объект';
   return (
-    <Card title={n.name} sub={kind} right={<button class="btn ghost sm" onClick={onClose}><Icon n="back" s={14} />Назад</button>}>
+    <Card title={n.name} sub={kind} right={<Btn kind="ghost" size="sm" onClick={onClose}><Icon n="back" s={14} />Назад</Btn>}>
       <div class="facts" style={{ gridTemplateColumns: '1fr 1fr' }}>
         {prods.length > 0 && <div class="fact"><div class="l">Подключено добывающих</div><div class="v">{prods.length}</div></div>}
         {prods.length > 0 && <div class="fact"><div class="l">Жидкость</div><div class="v">{fmtNum(prods.reduce((a, x) => a + wellNow(x, ws[x.id] || x.status).qL, 0))}<small> м³/сут</small></div></div>}
@@ -300,78 +310,5 @@ function ObjCard({ id, s, onClose, onSection, onSelect }) {
         </div>
       )}
     </Card>
-  );
-}
-
-// ---------- Карта актива ----------
-export function FieldPage() {
-  const s = st.value;
-  const q = route.value.query;
-  const [mode, setMode] = useState('overview');
-  const [sel, setSel] = useState(q.sel || null);
-  const [focus, setFocus] = useState(q.sel && WELL[q.sel] ? q.sel : 'w2117');
-  useEffect(() => { if (q.sel) setSel(q.sel); }, [q.sel]);
-  const f = fieldStats();
-  const ws = wellStatuses(s);
-  const select = (id) => {
-    if (!id || id.startsWith('cell:')) return;
-    setSel(id);
-    if (WELL[id]) setFocus(id);
-    if (mode === 'well' && WELL[id]) setFocus(id);
-    const m = document.querySelector('.main'); if (m) m.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  const attention = GEO.wells.filter((w) => w.type === 'prod' && ['alarm', 'warn', 'repair'].includes(ws[w.id] || w.status));
-  attention.sort((a, b) => (a.num === '2117' ? -1 : b.num === '2117' ? 1 : 0));
-  const places = [
-    { id: 'blk3', t: 'Блок 3', s: 'Северо-западный участок · система ППД', ic: 'plast', tone: p4State(s).k >= 1 ? '#128458' : '#e7a01b' },
-    { id: 'dns1', t: 'ДНС-1', s: 'Дожимная насосная станция', ic: 'infra' },
-    { id: 'kns1', t: 'КНС-1', s: 'Кустовая насосная станция', ic: 'infra' },
-    ...GEO.agzu.map((a) => ({ id: a.id, t: a.name, s: `скважин: ${GEO.wells.filter((w) => w.agzu === a.id).length}`, ic: 'pump' })),
-  ];
-  return (
-    <div class="page">
-      <div class="ph"><div class="grow"><h1>Карта актива · {FIELD.name}</h1><div class="lead">Выберите объект на карте или в списке — модель наведётся на него и покажет карточку.</div></div>
-        <Tabs value={mode} onChange={(m) => { setMode(m); }} items={[['overview', 'Обзор'], ['prod', 'Добыча'], ['well', 'Скважина'], ['plast', 'Пласт'], ['infra', 'Наземная инфраструктура']]} />
-      </div>
-      <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 380px', marginBottom: 18, alignItems: 'start' }}>
-        <Card pad0><div style={{ padding: 14 }}><Field3D mode={mode} focus={focus} height={640} selected={mode === 'well' ? null : sel} onPick={select} /></div></Card>
-        <div class="col" style={{ gap: 14 }}>
-          {sel ? <ObjCard id={sel} s={s} onClose={() => setSel(null)} onSection={() => { setFocus(sel); setMode('well'); }} onSelect={select} /> : (
-            <div class="grid g2" style={{ gap: 12 }}>
-              <Kpi label="Добывающих" value={f.prod} foot={`в работе ${f.work}`} />
-              <Kpi label="Нагнетательных" value={f.inj} foot="расходомеры — 45" />
-              <Kpi label="Нефть, т/сут" value={fmtNum(f.qO)} foot={`жидкость ${fmtNum(f.qL)} м³/сут`} />
-              <Kpi label="Отклонения" value={f.warn} foot={`в ремонте ${f.repair}`} />
-            </div>
-          )}
-          <Card title="Участки и объекты" pad0>
-            <div class="list" style={{ maxHeight: 250, overflow: 'auto', marginTop: 8 }}>
-              {places.map((x) => (
-                <div class={`li click ${sel === x.id ? 'on' : ''}`} style={{ padding: '9px 16px' }} onClick={() => select(x.id)}>
-                  <span class="ticon" style={{ width: 30, height: 30, color: x.tone || '#1f5fd1' }}><Icon n={x.ic} s={15} /></span>
-                  <div class="grow"><div class="t" style={{ fontSize: 14 }}>{x.t}</div><div class="s">{x.s}</div></div>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card title="Требуют внимания" pad0>
-            <div class="list" style={{ maxHeight: 250, overflow: 'auto', marginTop: 8 }}>
-              {attention.slice(0, 20).map((w) => {
-                const k = ws[w.id] || w.status;
-                return (
-                  <div class={`li click ${sel === w.id ? 'on' : ''}`} style={{ padding: '9px 16px' }} onClick={() => select(w.id)}>
-                    <span class="dot" style={{ background: STATUS_COLOR[k], width: 10, height: 10 }} />
-                    <div class="grow"><div class="t" style={{ fontSize: 14 }}>скв. {w.num}</div><div class="s">{STATUS_LABEL[k]} · {w.gno} · {fmtNum(wellNow(w, k).qO, 1)} т/сут</div></div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
-      </div>
-      <Card title="Фонд скважин" sub="Выберите скважину — модель наведётся на неё" pad0>
-        <WellTable onPick={select} selected={sel} initial="att" />
-      </Card>
-    </div>
   );
 }

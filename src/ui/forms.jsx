@@ -27,14 +27,14 @@ export function Facts({ items }) {
 
 export function Options({ items, value, onChange }) {
   return (
-    <div class="opts">
+    <RadioGroup value={value} onChange={(e) => onChange(items.find((o) => String(o.v) === e.target.value)?.v)} sx={{ gap: 1 }}>
       {items.map((o) => (
-        <button class={`opt ${value === o.v ? 'on' : ''}`} onClick={() => onChange(o.v)} type="button">
-          <span class="rd" />
-          <div><b>{o.label}</b>{o.sub && <span>{o.sub}</span>}</div>
-        </button>
+        <Paper variant="outlined" sx={{ px: 1.5, py: 0.75, borderRadius: '11px', cursor: 'pointer', ...(value === o.v ? { borderColor: 'primary.main', bgcolor: 'primary.soft', boxShadow: '0 0 0 3px rgba(31,95,209,.1)' } : { '&:hover': { borderColor: '#c4d2e8' } }) }} onClick={() => onChange(o.v)}>
+          <FormControlLabel value={String(o.v)} control={<Radio size="small" />} sx={{ m: 0, width: '100%', alignItems: 'flex-start', '& .MuiRadio-root': { mt: '-2px' } }}
+            label={<Box sx={{ py: 0.5 }}><Typography sx={{ fontWeight: 600, fontSize: 14.5 }}>{o.label}</Typography>{o.sub && <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{o.sub}</Typography>}</Box>} />
+        </Paper>
       ))}
-    </div>
+    </RadioGroup>
   );
 }
 
@@ -113,6 +113,8 @@ export function AutoResults({ run, s, limit = 4 }) {
   );
 }
 import { sysLabel } from '../data/catalog.js';
+import { RadioGroup, Radio, FormControlLabel, Paper, Box, Typography, TextField } from '@mui/material';
+import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 const SYSTEM_NAME = (id) => sysLabel(id);
 
 export function heroWellFacts(run) {
@@ -203,14 +205,14 @@ const S = {
     lead: 'Система сравнила текущие условия скважины с условиями последнего подбора.',
     blocks: [
       { h: 'Условия скважины', icon: 'pump', body: (
-        <table class="tbl">
-          <thead><tr><th>Параметр</th><th class="r">При последнем подборе</th><th class="r">Сейчас</th></tr></thead>
-          <tbody>
-            <tr><td>Потенциал по интегрированной модели, м³/сут</td><td class="r">50</td><td class="r b">58</td></tr>
-            <tr><td>Обводнённость, %</td><td class="r">81</td><td class="r b">86</td></tr>
-            <tr><td>Динамический уровень, м</td><td class="r">360</td><td class="r b">410</td></tr>
-          </tbody>
-        </table>
+        <Table size="small" className="tbl">
+          <TableHead><TableRow><TableCell>Параметр</TableCell><TableCell className="r">При последнем подборе</TableCell><TableCell className="r">Сейчас</TableCell></TableRow></TableHead>
+          <TableBody>
+            <TableRow><TableCell>Потенциал по интегрированной модели, м³/сут</TableCell><TableCell className="r">50</TableCell><TableCell className="r b">58</TableCell></TableRow>
+            <TableRow><TableCell>Обводнённость, %</TableCell><TableCell className="r">81</TableCell><TableCell className="r b">86</TableCell></TableRow>
+            <TableRow><TableCell>Динамический уровень, м</TableCell><TableCell className="r">360</TableCell><TableCell className="r b">410</TableCell></TableRow>
+          </TableBody>
+        </Table>
       ) },
     ],
     decision: { 'ДА': { label: 'Нужен новый подбор', sub: 'Условия изменились — подобрать оборудование под текущий потенциал' }, 'НЕТ': { label: 'Заменить на аналогичное', sub: 'Перейти к подтверждению наличия оборудования' } },
@@ -312,10 +314,10 @@ const S = {
     title: 'Сформировать план работ на ТРС',
     lead: 'План работ собран по шаблону из данных скважины и утверждённого дизайна ГНО.',
     blocks: [{ h: 'Операции', icon: 'list', body: (
-      <table class="tbl">
-        <thead><tr><th>№</th><th>Операция</th><th class="r">Норма, ч</th></tr></thead>
-        <tbody>{[['Глушение скважины', 3], ['Подъём УЭЦН', 4], ['Шаблонирование, промывка', 2], ['Спуск УЭЦН ЭЦН5-60-1200', 4.5], ['Пуск и вывод на режим', 2]].map(([o, h], i) => <tr><td>{i + 1}</td><td>{o}</td><td class="r">{h}</td></tr>)}</tbody>
-      </table>
+      <Table size="small" className="tbl">
+        <TableHead><TableRow><TableCell>№</TableCell><TableCell>Операция</TableCell><TableCell className="r">Норма, ч</TableCell></TableRow></TableHead>
+        <TableBody>{[['Глушение скважины', 3], ['Подъём УЭЦН', 4], ['Шаблонирование, промывка', 2], ['Спуск УЭЦН ЭЦН5-60-1200', 4.5], ['Пуск и вывод на режим', 2]].map(([o, h], i) => <TableRow><TableCell>{i + 1}</TableCell><TableCell>{o}</TableCell><TableCell className="r">{h}</TableCell></TableRow>)}</TableBody>
+      </Table>
     ) }],
     actions: [{ label: 'Утвердить план работ', primary: true }],
   }),
@@ -324,10 +326,10 @@ const S = {
     title: 'Выполнить текущий ремонт скважины',
     lead: 'Ход работ поступает с агрегата (АПК ДЭЛ-140/150) в ABAI Цифровой мониторинг ТКРС; наряд-допуск — в ЭНД. Подтвердите завершение работ.',
     blocks: [{ h: 'Ход работ', icon: 'clock', body: (
-      <table class="tbl">
-        <thead><tr><th>Операция</th><th class="r">Норма, ч</th><th class="r">Факт, ч</th></tr></thead>
-        <tbody>{[['Глушение скважины', 3, 2.8], ['Подъём УЭЦН', 4, 4.2], ['Шаблонирование, промывка', 2, 1.9], ['Спуск УЭЦН ЭЦН5-60-1200', 4.5, 4.4], ['Пуск', 1, 0.8]].map(([o, n, f]) => <tr><td>{o}</td><td class="r">{n}</td><td class="r b">{f}</td></tr>)}</tbody>
-      </table>
+      <Table size="small" className="tbl">
+        <TableHead><TableRow><TableCell>Операция</TableCell><TableCell className="r">Норма, ч</TableCell><TableCell className="r">Факт, ч</TableCell></TableRow></TableHead>
+        <TableBody>{[['Глушение скважины', 3, 2.8], ['Подъём УЭЦН', 4, 4.2], ['Шаблонирование, промывка', 2, 1.9], ['Спуск УЭЦН ЭЦН5-60-1200', 4.5, 4.4], ['Пуск', 1, 0.8]].map(([o, n, f]) => <TableRow><TableCell>{o}</TableCell><TableCell className="r">{n}</TableCell><TableCell className="r b">{f}</TableCell></TableRow>)}</TableBody>
+      </Table>
     ) }],
     actions: [{ label: 'Подтвердить завершение работ', primary: true, dur: 14.1 * 3600000 }],
   }),
@@ -381,7 +383,7 @@ const S = {
           { l: 'Сигнал → режим восстановлен', v: t0 && t4 ? fmtDur(t4 - t0) : '—', tone: 'ok' },
           { l: 'Добыча восстановлена', v: '+2,3', u: 'т/сут', tone: 'ok' },
         ]} /> },
-        { h: 'Извлечённые уроки', icon: 'doc', body: (set, v) => <textarea class="inp" style={{ width: '100%' }} value={v.note} onInput={(e) => set('note', e.currentTarget.value)} /> },
+        { h: 'Извлечённые уроки', icon: 'doc', body: (set, v) => <TextField multiline minRows={3} fullWidth value={v.note} onChange={(e) => set('note', e.target.value)} /> },
       ],
       init: { note: 'Снижение подачи УЭЦН выявлено по совместному снижению тока и дебита. Рекомендация: включить контроль тока в правила раннего выявления.' },
       actions: [{ label: 'Утвердить анализ', primary: true }],

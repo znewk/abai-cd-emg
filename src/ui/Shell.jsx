@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { Icon, Logo } from './icons.jsx';
-import { Avatar, fmtWhen, fmtDate, fmtTime } from './kit.jsx';
+import { Avatar, fmtWhen, fmtDate, fmtTime, Btn } from './kit.jsx';
 import { ROLES, ROLE_ORDER, TWINS, TWIN_ORDER } from '../data/catalog.js';
 import { st, role, setRole, myTasks, myNotes, markRead, toasts, dropToast, refMode, setRefMode } from '../state.js';
 import { route, go, href } from '../router.js';
@@ -71,7 +71,7 @@ function Notes({ onClose }) {
   const s = st.value;
   return (
     <div class="pop" onClick={(e) => e.stopPropagation()}>
-      <div class="hd"><b>Уведомления</b><button class="btn ghost sm sp" onClick={() => markRead(ns.map((n) => n.id))}>Отметить прочитанными</button></div>
+      <div class="hd"><b>Уведомления</b><Btn kind="ghost" size="sm" onClick={() => markRead(ns.map((n) => n.id))}>Отметить прочитанными</Btn></div>
       <div class="lst">
         {ns.length === 0 && <div class="empty">Новых уведомлений нет</div>}
         {ns.slice(0, 30).map((n) => {
@@ -116,6 +116,7 @@ function RoleSwitch({ onClose }) {
   );
 }
 import { nodeOf } from '../engine/exec.js';
+import { TextField, InputAdornment, Switch, FormControlLabel, ToggleButtonGroup, ToggleButton, Badge as MBadge, IconButton } from '@mui/material';
 const nodeRole = (r, t) => nodeOf(r.proc, t.n)?.role;
 
 export function Topbar({ crumbs = [] }) {
@@ -137,17 +138,15 @@ export function Topbar({ crumbs = [] }) {
         {crumbs.map((c, i) => <><Icon n="chev" s={14} />{i === crumbs.length - 1 ? <b class="ell">{c[0]}</b> : <a href={href(c[1])}>{c[0]}</a>}</>)}
       </div>
       <div class="sp" />
-      <div class="search"><Icon n="search" s={16} /><input placeholder="Скважина, объект, процесс" onKeyDown={(e) => {
-        if (e.key === 'Enter') { const v = e.currentTarget.value.replace(/\D/g, ''); if (v) go('/object/w' + v); }
-      }} /></div>
+      <TextField size="small" placeholder="Номер скважины" sx={{ width: 220, '& .MuiInputBase-root': { bgcolor: '#f1f4f9' } }}
+        slotProps={{ input: { startAdornment: <InputAdornment position="start"><Icon n="search" s={16} /></InputAdornment> } }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { const v = e.target.value.replace(/\D/g, ''); if (v) go('/object/w' + v); } }} />
       <div class="asset"><Icon n="map" s={16} /><div><small>Актив</small> <b>ЭМГ · {FIELD.short}</b></div></div>
       <div class="clock" title="Время демонстрации"><Icon n="clock" s={16} />{fmtDate(s.clock)} <b>{fmtTime(s.clock)}</b></div>
-      <button class={`tgl ${refMode.value ? 'on' : ''}`} onClick={() => setRefMode(!refMode.value)} title="Справка: коды и шаги регламента, источники данных, примечания аналитиков, подсказки">
-        <span class="sw" /><span>Справка</span>
-      </button>
-      <div class="zoom" title="Масштаб интерфейса для большого экрана">
-        {ZOOMS.map((z) => <button class={z === zoom ? 'on' : ''} onClick={() => setZoom(z)}>{Math.round(z * 100)}%</button>)}
-      </div>
+      <FormControlLabel control={<Switch size="small" checked={refMode.value} onChange={(e) => setRefMode(e.target.checked)} />} label="Справка" title="Справка: коды и шаги регламента, источники данных, примечания аналитиков, подсказки" sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: 13.5, fontWeight: 600, color: '#3f4f68' } }} />
+      <ToggleButtonGroup size="small" exclusive value={zoom} onChange={(e, v) => v && setZoom(v)} title="Масштаб интерфейса для большого экрана" sx={{ '& .MuiToggleButton-root': { px: 1.2, py: 0.4, fontSize: 12.5 } }}>
+        {ZOOMS.map((z) => <ToggleButton value={z}>{Math.round(z * 100)}%</ToggleButton>)}
+      </ToggleButtonGroup>
       <div style={{ position: 'relative' }}>
         <button class="ibtn" onClick={(e) => { e.stopPropagation(); setPop(pop === 'n' ? null : 'n'); }}><Icon n="bell" />{unread > 0 && <span class="badge">{unread}</span>}</button>
         {pop === 'n' && <Notes onClose={() => setPop(null)} />}
@@ -174,8 +173,8 @@ export function Toasts() {
             <div class="t">{t.title}</div>
             {t.text && <div class="s">{t.text}</div>}
             <div class="row" style={{ gap: 8 }}>
-              {t.action && <button class="btn sm primary" onClick={() => { dropToast(t.id); t.action(); }}>{t.actionLabel}</button>}
-              <button class="btn sm" style={{ background: 'transparent', color: '#c3d3f2', borderColor: 'rgba(255,255,255,.2)' }} onClick={() => dropToast(t.id)}>Закрыть</button>
+              {t.action && <Btn kind="primary" size="sm" onClick={() => { dropToast(t.id); t.action(); }}>{t.actionLabel}</Btn>}
+              <Btn size="sm" style={{ background: 'transparent', color: '#c3d3f2', borderColor: 'rgba(255,255,255,.2)' }} onClick={() => dropToast(t.id)}>Закрыть</Btn>
             </div>
           </div>
         </div>

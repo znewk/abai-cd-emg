@@ -201,6 +201,17 @@ export const P4 = {
   ],
 };
 
+// Блоки (участки) месторождения: центр и полуоси на плане; comp — компенсация отбора закачкой, % (демонстрационная)
+export const BLOCKS = [
+  { id: 'blk1', name: 'Блок 1', sub: 'западный участок', x: -48, z: -16, rx: 22, rz: 16, comp: 101 },
+  { id: 'blk2', name: 'Блок 2', sub: 'центральный участок', x: -6, z: -26, rx: 22, rz: 15, comp: 98 },
+  { id: 'blk3', name: 'Блок 3', sub: 'северо-западный участок', x: P4.block.x, z: P4.block.z, rx: 22, rz: 17, alert: true },
+  { id: 'blk4', name: 'Блок 4', sub: 'северный участок', x: 6, z: 27, rx: 20, rz: 15, comp: 104 },
+  { id: 'blk5', name: 'Блок 5', sub: 'восточный участок', x: 48, z: 2, rx: 22, rz: 24, comp: 97 },
+];
+export const BLOCK = Object.fromEntries(BLOCKS.map((b) => [b.id, b]));
+export const inBlock = (b, x, z) => ((x - b.x) / b.rx) ** 2 + ((z - b.z) / b.rz) ** 2 <= 1;
+
 // Пластовое давление, МПа: снижение в блоке 3; k — доля восстановления после мероприятий (0…1)
 export function pres(x, z, k = 0) {
   const base = 12.2 - 1.1 * ((x / 78) ** 2 + (z / 50) ** 2) + 0.25 * Math.sin(x * 0.09) * Math.cos(z * 0.08);

@@ -12,6 +12,7 @@ import { Steps, StatusTrail } from './Task.jsx';
 import { titleFor } from './forms.jsx';
 import { WELL } from '../data/field.js';
 
+import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 export function collect(s, scopeRef, futureLimit = 80) {
   const scope = Object.values(s.runs).filter((r) => (scopeRef.chain ? r.chain === scopeRef.chain : r.id === scopeRef.id));
   const done = scope.flatMap((r) => r.hist.filter((h) => h.code).map((h) => ({ r, h, n: nodeOf(r.proc, h.n), kind: 'done', t: h.t })));
@@ -39,36 +40,36 @@ export function RouteMap({ items, s }) {
   }
   return (
     <div class="route">
-      <table>
-        <thead>
-          <tr><th class="rl" /> {groups.map((g) => <th colSpan={g.n} style={{ padding: '0 3px' }}><div class="proc">{isSpr() ? `${g.code} · ` : ''}{procName(g.code)}</div></th>)}</tr>
-        </thead>
-        <tbody>
+      <Table size="small">
+        <TableHead>
+          <TableRow><TableCell className="rl" /> {groups.map((g) => <TableCell colSpan={g.n} style={{ padding: '0 3px' }}><div class="proc">{isSpr() ? `${g.code} · ` : ''}{procName(g.code)}</div></TableCell>)}</TableRow>
+        </TableHead>
+        <TableBody>
           {rows.map((rk) => (
-            <tr>
-              <th class="rl">
+            <TableRow>
+              <TableCell className="rl">
                 <div class="row" style={{ gap: 8 }}>
                   {rk === 'sys' ? <span class="av" style={{ width: 26, height: 26, background: '#fff', border: '2px solid #b9c8e0', color: '#1f5fd1', borderRadius: 8 }}><Icon n="gear" s={13} /></span> : <Avatar role={rk} s={26} />}
                   <span>{rk === 'sys' ? 'Система / внешние' : ROLES[rk].name}</span>
                 </div>
-              </th>
+              </TableCell>
               {items.map((x) => {
                 const rr = isAuto(x.n) || x.n.role === 'ext' ? 'sys' : x.n.role;
-                if (rr !== rk) return <td />;
+                if (rr !== rk) return <TableCell />;
                 const cls = x.kind === 'done' ? (rr === 'sys' ? 'done auto' : 'done') : x.kind === 'next' ? 'next' : 'cur';
                 return (
-                  <td>
+                  <TableCell>
                     <div class={`rstep ${cls}`} title={`${x.n.code} ${x.n.title}`} onClick={() => x.kind !== 'next' && go(`/task/${x.r.id}/${x.n.id}`)} style={{ cursor: x.kind !== 'next' ? 'pointer' : 'default' }}>
                       <div class="k">{x.kind === 'done' ? <Icon n="check" s={11} c="#128458" w={2.4} /> : x.kind === 'cur' ? <span class="dot" style={{ background: '#1f5fd1' }} /> : x.kind === 'wait' ? <Icon n="clock" s={11} /> : null}{isSpr() ? x.n.code : ''}{x.kind === 'done' && <span class="sp">{fmtWhen(x.h.t, s.clock).replace('сегодня ', '')}</span>}</div>
                       <div>{x.n.title.length > 62 ? x.n.title.slice(0, 60) + '…' : x.n.title}</div>
                     </div>
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

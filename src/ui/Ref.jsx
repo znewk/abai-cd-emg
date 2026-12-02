@@ -6,6 +6,7 @@ import { st, resetDemo, setRole } from '../state.js';
 import { route, go } from '../router.js';
 import { globalStats } from './Home.jsx';
 
+import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
 export function ProcessesPage() {
   const groups = [...TWIN_ORDER.map((t) => [TWINS[t].name, TWINS[t].procs.filter((c) => PROC[c]), TWINS[t]])];
   const g = globalStats();
@@ -20,25 +21,25 @@ export function ProcessesPage() {
       </div>
       {groups.map(([name, list, T]) => (
         <Card title={<span class="row" style={{ gap: 8 }}><Icon n={T.icon} c={T.color} />{name}</span>} sub={T.tag} pad0 style={{ marginBottom: 16 }}>
-          <table class="tbl" style={{ marginTop: 10 }}>
-            <thead><tr><th style={{ width: 70 }}>Код</th><th>Процесс</th><th class="r">Шагов</th><th class="r">В системах</th><th class="r">Авто</th><th class="r">ИИ</th><th>Участники</th></tr></thead>
-            <tbody>
+          <Table size="small" className="tbl" style={{ marginTop: 10 }}>
+            <TableHead><TableRow><TableCell style={{ width: 70 }}>Код</TableCell><TableCell>Процесс</TableCell><TableCell className="r">Шагов</TableCell><TableCell className="r">В системах</TableCell><TableCell className="r">Авто</TableCell><TableCell className="r">ИИ</TableCell><TableCell>Участники</TableCell></TableRow></TableHead>
+            <TableBody>
               {list.map((c) => {
                 const x = procStats(PROC[c]);
                 return (
-                  <tr class="click" onClick={() => go('/process/' + encodeURIComponent(c))}>
-                    <td><span class="bdg info">{c}</span></td>
-                    <td><b>{procName(c)}</b><div class="xs mu">{PROC[c].title}</div></td>
-                    <td class="r num">{x.steps}</td>
-                    <td class="r num">{Math.round((x.inIS / x.steps) * 100)}%</td>
-                    <td class="r num">{x.auto}</td>
-                    <td class="r num">{x.ai || '—'}</td>
-                    <td><div class="row" style={{ gap: 3 }}>{x.roles.map((r) => <Avatar role={r} s={22} />)}</div></td>
-                  </tr>
+                  <TableRow className="click" onClick={() => go('/process/' + encodeURIComponent(c))}>
+                    <TableCell><span class="bdg info">{c}</span></TableCell>
+                    <TableCell><b>{procName(c)}</b><div class="xs mu">{PROC[c].title}</div></TableCell>
+                    <TableCell className="r num">{x.steps}</TableCell>
+                    <TableCell className="r num">{Math.round((x.inIS / x.steps) * 100)}%</TableCell>
+                    <TableCell className="r num">{x.auto}</TableCell>
+                    <TableCell className="r num">{x.ai || '—'}</TableCell>
+                    <TableCell><div class="row" style={{ gap: 3 }}>{x.roles.map((r) => <Avatar role={r} s={22} />)}</div></TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </Card>
       ))}
     </div>
@@ -162,20 +163,20 @@ export function ProcessPage({ code }) {
         <div class="bpmn" style={{ maxHeight: 620, marginTop: 12 }}><Bpmn p={p} hi={hi} onPick={pick} scale={scale} /></div>
       </Card>
       <Card title="Шаги" pad0>
-        <table class="tbl" style={{ marginTop: 10 }}>
-          <thead><tr><th style={{ width: 70 }}>Шаг</th><th>Содержание</th><th>Исполнитель</th><th>Системы</th><th>ИИ</th></tr></thead>
-          <tbody>
+        <Table size="small" className="tbl" style={{ marginTop: 10 }}>
+          <TableHead><TableRow><TableCell style={{ width: 70 }}>Шаг</TableCell><TableCell>Содержание</TableCell><TableCell>Исполнитель</TableCell><TableCell>Системы</TableCell><TableCell>ИИ</TableCell></TableRow></TableHead>
+          <TableBody>
             {tasks.map((n) => (
-              <tr class="click" onClick={() => pick(n.code)} style={{ background: n.code === hi ? '#f1f6ff' : '' }}>
-                <td class="b">{n.code}</td>
-                <td>{n.title}<div class="xs mu">{n.type === 'serviceTask' ? 'выполняет система' : n.type === 'manualTask' ? 'ручная операция' : 'действие в системе'}</div></td>
-                <td><RoleTag role={n.role} /></td>
-                <td><div class="chips">{stepSystems(n).map((s) => <SysChip id={s} />)}</div></td>
-                <td>{aiOf(code, n.code).map((a) => <div style={{ marginBottom: 4 }}><a href={`#/ai/${encodeURIComponent(a.code)}`} onClick={(e) => e.stopPropagation()}><AiBadge a={a} full /></a></div>)}</td>
-              </tr>
+              <TableRow className="click" onClick={() => pick(n.code)} style={{ background: n.code === hi ? '#f1f6ff' : '' }}>
+                <TableCell className="b">{n.code}</TableCell>
+                <TableCell>{n.title}<div class="xs mu">{n.type === 'serviceTask' ? 'выполняет система' : n.type === 'manualTask' ? 'ручная операция' : 'действие в системе'}</div></TableCell>
+                <TableCell><RoleTag role={n.role} /></TableCell>
+                <TableCell><div class="chips">{stepSystems(n).map((s) => <SysChip id={s} />)}</div></TableCell>
+                <TableCell>{aiOf(code, n.code).map((a) => <div style={{ marginBottom: 4 }}><a href={`#/ai/${encodeURIComponent(a.code)}`} onClick={(e) => e.stopPropagation()}><AiBadge a={a} full /></a></div>)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </Card>
     </div>
   );
@@ -194,21 +195,21 @@ export function AiPage() {
         {keys.map((k) => <Kpi label={label[k]} value={cnt(k)} foot={k === 'prod' ? 'ЦРНС, KMG AI SAP, ЭНД, подбор ГТМ, ПГНО' : k === 'test' ? 'ПиАЭГТМ, УЗ + NUMEX, технологический режим' : ''} />)}
       </div>
       <Card pad0 title="Матрица ИИ × процессы" sub="Строка — карточка элемента" right={<Tabs value={f} onChange={setF} items={[['all', 'Все'], ...keys.map((k) => [k, label[k]])]} />}>
-        <table class="tbl" style={{ marginTop: 10 }}>
-          <thead><tr><th>Код</th><th>Элемент ИИ</th><th>Класс</th><th>Статус для ЭМГ</th><th>Кто</th><th>Шаги TO-BE</th></tr></thead>
-          <tbody>
+        <Table size="small" className="tbl" style={{ marginTop: 10 }}>
+          <TableHead><TableRow><TableCell>Код</TableCell><TableCell>Элемент ИИ</TableCell><TableCell>Класс</TableCell><TableCell>Статус для ЭМГ</TableCell><TableCell>Кто</TableCell><TableCell>Шаги TO-BE</TableCell></TableRow></TableHead>
+          <TableBody>
             {list.map((a) => (
-              <tr class="click" onClick={() => go('/ai/' + encodeURIComponent(a.code))}>
-                <td class="b">{a.code}</td>
-                <td>{a.name}{a.does && <div class="xs mu">{a.does}</div>}</td>
-                <td class="small">{a.cls || '—'}</td>
-                <td><AiBadge a={a} /></td>
-                <td class="small">{AI_OWNER[a.owner] || a.who}</td>
-                <td class="small">{a.steps}</td>
-              </tr>
+              <TableRow className="click" onClick={() => go('/ai/' + encodeURIComponent(a.code))}>
+                <TableCell className="b">{a.code}</TableCell>
+                <TableCell>{a.name}{a.does && <div class="xs mu">{a.does}</div>}</TableCell>
+                <TableCell className="small">{a.cls || '—'}</TableCell>
+                <TableCell><AiBadge a={a} /></TableCell>
+                <TableCell className="small">{AI_OWNER[a.owner] || a.who}</TableCell>
+                <TableCell className="small">{a.steps}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </Card>
     </div>
   );
@@ -249,23 +250,23 @@ export function AiCard({ code }) {
         </Card>
       </div>
       <Card title="Шаги целевых процессов" sub="Что делает ИИ на каждом шаге — по схемам TO-BE в разметке ИИ-карты" pad0 style={{ marginBottom: 18 }}>
-        <table class="tbl" style={{ marginTop: 10 }}>
-          <thead><tr><th>Шаг</th><th>Что делает ИИ</th><th>Класс</th><th>Решает</th></tr></thead>
-          <tbody>
+        <Table size="small" className="tbl" style={{ marginTop: 10 }}>
+          <TableHead><TableRow><TableCell>Шаг</TableCell><TableCell>Что делает ИИ</TableCell><TableCell>Класс</TableCell><TableCell>Решает</TableCell></TableRow></TableHead>
+          <TableBody>
             {(a.stepInfo || []).map((x) => {
               const pc = aiProcCode(x.p);
               return (
-                <tr>
-                  <td style={{ minWidth: 230 }}>{PROC[pc] ? <a href={`#/process/${encodeURIComponent(pc)}?step=${encodeURIComponent(x.num)}`}><b>{pc} {x.num}</b></a> : <b>{pc} {x.num}</b>}<div class="xs mu">{x.name}</div></td>
-                  <td>{x.act || <span class="mu">описание в источнике отсутствует</span>}{x.note && x.note !== x.act && <div class="xs mu" style={{ marginTop: 4 }}>Примечание аналитиков: {x.note}</div>}</td>
-                  <td class="small">{x.cls}</td>
-                  <td class="small">{(x.who || []).join(', ') || x.lane}</td>
-                </tr>
+                <TableRow>
+                  <TableCell style={{ minWidth: 230 }}>{PROC[pc] ? <a href={`#/process/${encodeURIComponent(pc)}?step=${encodeURIComponent(x.num)}`}><b>{pc} {x.num}</b></a> : <b>{pc} {x.num}</b>}<div class="xs mu">{x.name}</div></TableCell>
+                  <TableCell>{x.act || <span class="mu">описание в источнике отсутствует</span>}{x.note && x.note !== x.act && <div class="xs mu" style={{ marginTop: 4 }}>Примечание аналитиков: {x.note}</div>}</TableCell>
+                  <TableCell className="small">{x.cls}</TableCell>
+                  <TableCell className="small">{(x.who || []).join(', ') || x.lane}</TableCell>
+                </TableRow>
               );
             })}
-            {!(a.stepInfo || []).length && <tr><td colSpan="4" class="mu">{a.nostep || a.steps}</td></tr>}
-          </tbody>
-        </table>
+            {!(a.stepInfo || []).length && <TableRow><TableCell colSpan="4" className="mu">{a.nostep || a.steps}</TableCell></TableRow>}
+          </TableBody>
+        </Table>
       </Card>
       <div class="grid g2" style={{ marginBottom: 18 }}>
         {pas ? (

@@ -10,7 +10,11 @@
     "data": "python -X utf8 tools/extract.py \"../_src/to-be/ЭМГ TO-BE 01.12.2026\" src/data/bpmn.json && python -X utf8 tools/ai.py \"../_src/ii-karta/ЦД_ЭМГ_ИИ-карта_проект\" tools/ai-karta.txt src/data/ai.json"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
     "@fontsource-variable/inter": "^5.3.0",
+    "@mui/material": "^7.3.11",
+    "@mui/x-data-grid": "^8.29.6",
     "@preact/signals": "^2.11.4",
     "preact": "^10.29.8",
     "three": "^0.187.0"

@@ -1,7 +1,7 @@
 // 3D-модель месторождения: блок-диаграмма (поверхность с инфраструктурой, разрез пород, продуктивный пласт)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { FIELD, GEO, WELL, NODE, NEW_WELL, resTop, resBot, soil, P4, pres } from '../data/field.js';
+import { FIELD, GEO, WELL, NODE, NEW_WELL, resTop, resBot, soil, P4, pres, BLOCKS, BLOCK } from '../data/field.js';
 
 const W = FIELD.W, D = FIELD.D, H = FIELD.H;
 const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
@@ -509,17 +509,18 @@ export class FieldScene {
       this.selRing.renderOrder = 10;
       this.scene.add(this.selRing);
     }
-    const o = id && (WELL[id] || NODE[id] || (id === 'blk3' ? P4.block : null));
-    this.selRing.visible = !!o && id !== 'blk3';
-    if (this.blockOutline) { this.blockOutline.material.color.set(id === 'blk3' ? '#1f5fd1' : '#e7a01b'); }
+    const o = id && (WELL[id] || NODE[id] || BLOCK[id]);
+    this.selRing.visible = !!o && !BLOCK[id];
+    this._hiBlock = BLOCK[id] ? id : null;
+
     if (!o) return;
-    const big = id === 'blk3' ? P4.block.r / 2.4 : NODE[id] ? 1.6 : 1;
+    const big = NODE[id] ? 1.6 : 1;
     this.selRing.scale.set(big, big, big);
     this.selRing.position.set(o.x, surf(o.x, o.z) + 0.4, o.z);
     if (fly) {
       const under = this.opt.mode === 'plast';
       const t = new THREE.Vector3(o.x, under ? -22 : 0, o.z);
-      const d = id === 'blk3' ? 1.35 : NODE[id] ? 1.1 : 0.8;
+      const d = BLOCK[id] ? 1.35 : NODE[id] ? 1.1 : 0.8;
       this._animTo(t.clone().add(new THREE.Vector3(30 * d, 42 * d, 52 * d)), t, 900);
     }
   }
@@ -554,15 +555,37 @@ export class FieldScene {
     this.lbRes = add('Продуктивный пласт', [X1, -30, Z1 - 4], 'layer');
     this.lbField = add(FIELD.name, [-58, 3, -44], 'field');
     this.lbUpn = add('на УПН', [GEO.upn.x - 6, 3, GEO.upn.z], 'obj small');
-    this.lbBlock = add(`<b>Блок 3</b><span>снижение пластового давления</span>`, [P4.block.x - 6, 7, P4.block.z - 17], 'block');
-    this.lbBlock.el.style.pointerEvents = 'auto';
-    this.lbBlock.el.style.cursor = 'pointer';
-    this.lbBlock.el.addEventListener('click', () => this.opt.onPick && this.opt.onPick('blk3'));
+    this.lbBlocks = BLOCKS.map((b) => {
+      const L = add(b.alert ? `<b>${b.name}</b><span>снижение пластового давления</span>` : `<b>${b.name}</b>`, [b.x, 3.5, b.z], b.alert ? 'block alert' : 'block zone');
+      L.el.style.pointerEvents = 'auto';
+      L.el.addEventListener('click', () => this.opt.onPick && this.opt.onPick(b.id));
+      return L;
+    });
     this.lbFocus = add('', [0, 4, 0], 'drill');
     this.lbFocus.el.style.display = 'none';
   }
 
   _buildBlockOutline() {
+    // Зоны блоков: заливка по рельефу и граница
+    this.blockZones = [];
+    for (const b of BLOCKS) {
+      const N = 72;
+      const pos = [b.x, surf(b.x, b.z) + 0.3, b.z];
+      const ring = [];
+      for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2; const x = b.x + Math.cos(a) * b.rx, z = b.z + Math.sin(a) * b.rz; ring.push(new THREE.Vector3(x, surf(x, z) + 0.3, z)); }
+      for (let i = 0; i < N; i++) pos.push(ring[i].x, ring[i].y, ring[i].z);
+      const idx = []; for (let i = 1; i <= N; i++) idx.push(0, i, (i % N) + 1);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      const col = b.alert ? '#e7a01b' : '#1f5fd1';
+      const fill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: b.alert ? 0.22 : 0.07, depthWrite: false, side: THREE.DoubleSide }));
+      fill.userData.obj = b.id;
+      const edge = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 160, b.alert ? 0.32 : 0.16, 6, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: b.alert ? 0.95 : 0.55 }));
+      edge.userData.obj = b.id;
+      const grp = new THREE.Group(); grp.add(fill, edge);
+      this.scene.add(grp);
+      this.blockZones.push({ b, grp, fill, edge });
+    }
+    return;
     const B = P4.block;
     const pts = [];
     for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; const x = B.x + Math.cos(a) * B.r * 0.92, z = B.z + Math.sin(a) * B.r * 0.75; pts.push(new THREE.Vector3(x, surf(x, z) + 0.3, z)); }
@@ -634,8 +657,8 @@ export class FieldScene {
       const w = WELL[focus] || WELL.w2117;
       const isDrill = w.type === 'drill';
       // Скважина в разрезе: ствол от устья до пласта целиком в кадре, взгляд немного сверху
-      target = [w.x + (isDrill ? 16 : 0), isDrill ? -20 : -17, w.z - (isDrill ? 6 : 0)];
-      pos = isDrill ? [w.x - 14, 14, w.z + 80] : [w.x + 28, -6, w.z + 38];
+      target = [w.x + (isDrill ? 16 : 0), isDrill ? -20 : -18, w.z - (isDrill ? 6 : 0)];
+      pos = isDrill ? [w.x - 14, 14, w.z + 80] : [w.x + 36, -9, w.z + 50];
     }
     this._setOver(v.over, instant);
     const show = (o, on) => { if (o) o.el.style.display = on ? '' : 'none'; };
@@ -660,8 +683,9 @@ export class FieldScene {
     show(this.lbRes, mode === 'plast' || mode === 'well');
     show(this.lbDrill, (mode === 'well' && focus === 'w4521') || mode === 'overview' || mode === 'plast');
     show(this.lbHero, mode !== 'blk' && !(mode === 'well' && focus !== 'w2117'));
-    show(this.lbBlock, mode !== 'blk' && mode !== 'well' && mode !== 'infra');
-    if (this.blockOutline) this.blockOutline.visible = mode !== 'well' && mode !== 'infra' && mode !== 'blk';
+    const zonesOn = mode === 'overview' || mode === 'prod' || mode === 'plast';
+    (this.lbBlocks || []).forEach((l) => show(l, zonesOn));
+    (this.blockZones || []).forEach((z) => { z.grp.visible = zonesOn; });
     this.flowLineMat.opacity = mode === 'infra' ? 0.85 : mode === 'plast' ? 0.15 : 0.5;
     for (const [id, t] of Object.entries(this.trunks)) {
       const hi = mode === 'infra' && id === 'agzu7';
@@ -744,7 +768,7 @@ export class FieldScene {
       if (hit) return this.wellList[hit.instanceId];
       const h2 = ray.intersectObjects([this.rig, ...this.storyBores.children], true)[0];
       if (h2) { let o = h2.object; while (o && !o.userData.well) o = o.parent; if (o) return WELL[o.userData.well]; }
-      const h3 = ray.intersectObjects(this.infra.children, true).find((h) => { let o = h.object; while (o && !o.userData.obj) o = o.parent; return !!o; });
+      const h3 = ray.intersectObjects([...this.infra.children, ...(this.blockZones || []).filter((z) => z.grp.visible).map((z) => z.grp)], true).find((h) => { let o = h.object; while (o && !o.userData.obj) o = o.parent; return !!o; });
       if (h3) { let o = h3.object; while (o && !o.userData.obj) o = o.parent; return { id: o.userData.obj }; }
       return null;
     };
@@ -797,6 +821,12 @@ export class FieldScene {
     for (const tx of this.flowTex) tx.offset.x -= dt * 0.9;
     const s = 1 + 0.35 * Math.sin(t * 3);
     this.heroRing.scale.set(s, s, s);
+    for (const z of this.blockZones || []) {
+      const hi = this._hiBlock === z.b.id;
+      z.edge.material.color.set(hi ? '#1f5fd1' : z.b.alert ? '#e7a01b' : '#1f5fd1');
+      z.edge.material.opacity = hi ? 1 : z.b.alert ? 0.6 + 0.35 * Math.sin(t * 2.4) : 0.55;
+      z.fill.material.opacity = hi ? 0.2 : z.b.alert ? 0.2 : 0.07;
+    }
     this.heroRing.material.opacity = 0.55 + 0.3 * Math.sin(t * 3);
     if (this.drillTube) this.drillTube.material.emissiveIntensity = 0.25 + 0.2 * Math.sin(t * 2);
     this.controls.update();

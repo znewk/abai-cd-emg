@@ -1,6 +1,7 @@
 import { route } from './router.js';
 import { role, st } from './state.js';
 import { Sidebar, Topbar, Toasts } from './ui/Shell.jsx';
+import { ExecDialog } from './ui/Exec.jsx';
 import { Login } from './ui/Login.jsx';
 import { Desk } from './ui/Desk.jsx';
 import { WorkPage, WorksPage, OrderPage, InboxPage } from './ui/Work.jsx';
@@ -9,7 +10,9 @@ import { Tasks } from './ui/Tasks.jsx';
 import { Task } from './ui/Task.jsx';
 import { RunPage, RunsPage } from './ui/Run.jsx';
 import { TwinPage, ObjectsPage } from './ui/Asset.jsx';
-import { FieldPage, WellPage, BlockPage } from './ui/Objects.jsx';
+import { WellPage, BlockPage } from './ui/Objects.jsx';
+import { FieldPage } from './ui/FieldMap.jsx';
+import { ObjectsRegistry } from './ui/Registry.jsx';
 import { ProcessesPage, ProcessPage, AiPage, AiCard, AboutPage } from './ui/Ref.jsx';
 import { TWINS, procName, PROC } from './data/catalog.js';
 import { nodeOf } from './engine/exec.js';
@@ -42,7 +45,7 @@ function page() {
     case 'chain': return [<WorkPage key={'chain' + (b || 'C1')} wid={b || 'C1'} />, [['Работы', '/works'], [WORKS[b || 'C1'].title]]];
     case 'twin': return [<TwinPage key={b} id={b} />, [[b === 'data' ? 'Единые данные' : TWINS[b]?.name || 'Двойник']]];
     case 'field': return [<FieldPage />, [['Карта актива']]];
-    case 'objects': return [<ObjectsPage />, [['Объекты']]];
+    case 'objects': return [<ObjectsRegistry />, [['Объекты']]];
     case 'object': return b === 'blk3' ? [<BlockPage key={b} />, [['Объекты', '/objects'], ['Блок 3']]] : [<WellPage key={b} id={b} />, [['Объекты', '/objects'], ['скв. ' + (b || '').replace(/^w/, '')]]];
     case 'processes': return [<ProcessesPage />, [['Процессы TO-BE']]];
     case 'process': return [<ProcessPage key={b} code={b} />, [['Процессы TO-BE', '/processes'], [PROC[b] ? `${b} · ${procName(b)}` : b]]];
@@ -63,6 +66,7 @@ export function App() {
         {el}
       </main>
       <Toasts />
+      <ExecDialog />
     </div>
   );
 }
