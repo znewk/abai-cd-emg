@@ -361,7 +361,7 @@ function DeskContractor() {
     { n: 'КРС-2', st: 'скв. 1405 · капитальный ремонт', tone: 'var(--accent)' },
     { n: 'ТРС-3', st: 'скв. 1088 · текущий ремонт', tone: 'var(--accent)' },
     { n: 'ТРС-1', st: 'переезд · 6 км', tone: 'var(--abai-ui-warning)' },
-    { n: 'ZJ-40', st: 'скв. 4521 · бурение горизонтального участка', tone: 'var(--accent)' },
+    { n: 'ZJ-40', st: 'скв. 4612 · бурение горизонтального участка', tone: 'var(--accent)' },
   ];
   const feed = orders.flatMap((o) => [{ t: o.t0, t1: 'Поступила заявка от АО «Эмбамунайгаз»', o }, ...o.ev.map((e) => ({ ...e, o }))]).filter((e) => e.t && isFinite(e.t)).sort((a, b) => b.t - a.t).slice(0, 8);
   const due = (o) => (o.since ? fmtWhen(o.since + 24 * 3600000, s.clock) : '—');

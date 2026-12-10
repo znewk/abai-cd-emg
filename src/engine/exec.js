@@ -62,7 +62,7 @@ function canReach(code, a, b) {
 }
 
 // ---------- Время ----------
-export const T0 = new Date(2026, 11, 1, 8, 40).getTime();
+export const T0 = new Date(2026, 11, 10, 8, 38).getTime();
 const MIN = 60000;
 const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 export function stepDuration(n) {

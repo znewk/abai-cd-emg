@@ -362,9 +362,9 @@ export class FieldScene {
       g.add(base, fl);
       this.trunks[id] = { base, fl };
     };
-    for (const a of GEO.agzu) trunk(a.id, a, GEO.dns, 0.32, '#4a5870', '#9fc4ff');
-    trunk('export', GEO.dns, GEO.upn, 0.55, '#33425c', '#bcd6ff');
-    for (const v of GEO.vrp) trunk(v.id, GEO.kns, v, 0.32, '#2f6fcf', '#d6e8ff');
+    for (const a of GEO.agzu) trunk(a.id, a, NODE[a.sp], 0.24, '#4a5870', '#9fc4ff');
+    for (const p of GEO.sp) trunk('export' + p.id, p, GEO.upn, 0.45, '#33425c', '#bcd6ff');
+    for (const v of GEO.vrp) trunk(v.id, NODE[v.kns], v, 0.32, '#2f6fcf', '#d6e8ff');
 
     // Объекты
     const box = (w, h, d, color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
@@ -376,7 +376,7 @@ export class FieldScene {
       b.userData.obj = a.id; roof.userData.obj = a.id;
       g.add(b, roof);
     }
-    const dns = GEO.dns;
+    for (const dns of GEO.sp) {
     const dnsG = new THREE.Group();
     const hb = box(7, 2.6, 4.5, '#f2f5fa'); hb.position.set(0, 1.3, 0);
     const hr = box(7.3, 0.3, 4.8, '#1f5fd1'); hr.position.set(0, 2.7, 0);
@@ -389,11 +389,13 @@ export class FieldScene {
     dnsG.position.set(dns.x, y(dns.x, dns.z), dns.z);
     dnsG.userData.obj = dns.id;
     g.add(dnsG);
-    const kns = GEO.kns;
+    }
+    for (const kns of GEO.knsAll) {
     const kb = box(5, 2.2, 3.5, '#eaf2ff'); kb.position.set(kns.x, y(kns.x, kns.z) + 1.1, kns.z);
     const kr = box(5.2, 0.3, 3.7, '#2f7de1'); kr.position.set(kns.x, y(kns.x, kns.z) + 2.3, kns.z);
     kb.userData.obj = kns.id; kr.userData.obj = kns.id;
     g.add(kb, kr);
+    }
     for (const v of GEO.vrp) {
       const b = box(1.6, 1.2, 1.6, '#dbe8fb'); b.position.set(v.x, y(v.x, v.z) + 0.6, v.z); b.userData.obj = v.id;
       g.add(b);
@@ -548,13 +550,13 @@ export class FieldScene {
     };
     const h = WELL.w2117;
     this.lbHero = add('<b>скв. 2117</b><span>отклонение добычи</span>', [h.x, 4.5, h.z], 'hero', 'w2117');
-    this.lbDrill = add('<b>скв. 4521</b><span>бурение · горизонтальный ствол</span>', [NEW_WELL.x, 11, NEW_WELL.z], 'drill', 'w4521');
-    this.lbDns = add('ДНС-1', [GEO.dns.x, 5, GEO.dns.z], 'obj');
-    this.lbKns = add('КНС-1', [GEO.kns.x, 4, GEO.kns.z], 'obj');
+    this.lbDrill = add('<b>скв. 4612</b><span>бурение · горизонтальный ствол</span>', [NEW_WELL.x, 11, NEW_WELL.z], 'drill', 'w4612');
+    this.lbDns = GEO.sp.map((p) => add(p.name, [p.x, 5, p.z], 'obj'));
+    this.lbKns = GEO.knsAll.map((k) => add(k.name, [k.x, 4, k.z], 'obj'));
     this.lbAgzu = GEO.agzu.map((a) => add(a.name, [a.x, 3, a.z], 'obj small'));
     this.lbRes = add('Продуктивный пласт', [X1, -30, Z1 - 4], 'layer');
     this.lbField = add(FIELD.name, [-58, 3, -44], 'field');
-    this.lbUpn = add('на УПН', [GEO.upn.x - 6, 3, GEO.upn.z], 'obj small');
+    this.lbUpn = add('на ЦППН «Кенбай»', [GEO.upn.x - 6, 3, GEO.upn.z], 'obj small');
     this.lbBlocks = BLOCKS.map((b) => {
       const L = add(b.alert ? `<b>${b.name}</b><span>снижение пластового давления</span>` : `<b>${b.name}</b>`, [b.x, 3.5, b.z], b.alert ? 'block alert' : 'block zone');
       L.el.style.pointerEvents = 'auto';
@@ -633,7 +635,7 @@ export class FieldScene {
       this.storyBores.children.forEach((c) => {
         const mine = this.opt.mode !== 'well' || c === this.drillTube ? true : (c.userData.well ? c.userData.well === foc : foc === 'w2117');
         const isDrillPart = c === this.drillTube;
-        const show = this.opt.mode !== 'well' || (isDrillPart ? foc === 'w4521' : mine);
+        const show = this.opt.mode !== 'well' || (isDrillPart ? foc === 'w4612' : mine);
         c.material.opacity = show ? Math.min(1, 0.15 + under * 1.1) : 0.06;
       });
       this.resTopMesh.visible = op < 0.95;
@@ -664,7 +666,7 @@ export class FieldScene {
     const show = (o, on) => { if (o) o.el.style.display = on ? '' : 'none'; };
     // Выбранная скважина вне сюжета
     const fw = WELL[focus];
-    const custom = mode === 'well' && fw && !['w2117', 'w4521'].includes(focus);
+    const custom = mode === 'well' && fw && !['w2117', 'w4612'].includes(focus);
     this.focusG.visible = !!custom;
     if (custom) {
       const top = surf(fw.x, fw.z);
@@ -679,9 +681,9 @@ export class FieldScene {
     show(this.lbFocus, !!custom);
     (this.lbAgzu || []).forEach((l) => show(l, mode === 'infra'));
     show(this.lbUpn, mode === 'infra');
-    show(this.lbKns, mode === 'infra' || mode === 'overview');
+    (this.lbKns || []).forEach((l) => show(l, mode === 'infra' || mode === 'overview'));
     show(this.lbRes, mode === 'plast' || mode === 'well');
-    show(this.lbDrill, (mode === 'well' && focus === 'w4521') || mode === 'overview' || mode === 'plast');
+    show(this.lbDrill, (mode === 'well' && focus === 'w4612') || mode === 'overview' || mode === 'plast');
     show(this.lbHero, mode !== 'blk' && !(mode === 'well' && focus !== 'w2117'));
     const zonesOn = mode === 'overview' || mode === 'prod' || mode === 'plast';
     (this.lbBlocks || []).forEach((l) => show(l, zonesOn));

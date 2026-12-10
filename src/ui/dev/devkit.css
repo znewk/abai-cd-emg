@@ -1,0 +1,21 @@
+/* Отклонения: таблица очереди, стадии, тренд. Цвет — только у просрочки и эскалации (ISA-101). */
+.dk-table-wrap { overflow-x: auto; }
+.dk-table td { vertical-align: middle; }
+.dk-table .dk-obj a { color: var(--abai-ui-text-1); font-weight: 600; text-decoration: none; }
+.dk-table .dk-obj a:hover { text-decoration: underline; }
+.dk-table .dk-cause { color: var(--abai-ui-text-2); max-width: 320px; }
+.dk-table .dk-chk { width: 28px; padding-right: 0; }
+.dk-stage b { font-weight: 600; }
+.dk-trend { font-size: 15px; color: var(--abai-ui-text-2); cursor: default; }
+.dk-overdue { color: var(--abai-viz-danger-text, var(--abai-ui-danger)); font-weight: 600; white-space: nowrap; }
+.dk-esc { color: var(--abai-viz-warning-text, var(--abai-ui-warning)); font-weight: 700; }
+.dk-tag { margin-left: 6px; font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--abai-ui-border-1); color: var(--abai-ui-text-2); }
+.dk-empty { padding: 14px 16px; color: var(--abai-ui-text-2); }
+.dk-steps { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--abai-ui-text-3); }
+.dk-step { display: inline-flex; align-items: center; gap: 6px; }
+.dk-step i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--abai-ui-text-3); }
+.dk-step.is-done { color: var(--abai-ui-text-2); }
+.dk-step.is-done i { background: var(--abai-ui-text-2); border-color: var(--abai-ui-text-2); }
+.dk-step.is-cur { color: var(--abai-ui-text-1); font-weight: 600; }
+.dk-step.is-cur i { border-color: var(--abai-ui-primary); box-shadow: 0 0 0 2px var(--abai-ui-primary-soft, transparent); background: var(--abai-ui-primary); }
+.dk-step.is-out { font-style: italic; }

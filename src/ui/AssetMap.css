@@ -1,0 +1,31 @@
+.amap { position: relative; width: 100%; user-select: none; }
+.amap svg { display: block; }
+.amap-bg { fill: var(--abai-ui-bg-2); }
+.amap-outline { fill: none; stroke: var(--abai-viz-grid, var(--abai-ui-border-1)); stroke-dasharray: 4 4; }
+.amap-block { fill: none; stroke: var(--abai-ui-border-2, var(--abai-ui-border-1)); stroke-width: 1; }
+.amap-blabel, .amap-label { font-size: 11px; fill: var(--abai-ui-text-3); }
+.amap-pipe { stroke: var(--abai-ui-border-1); stroke-width: 1; }
+.amap-gzu { fill: var(--abai-ui-bg-1); stroke: var(--abai-ui-text-3); stroke-width: 1; }
+.amap-sp { fill: var(--abai-ui-bg-1); stroke: var(--abai-ui-text-2); stroke-width: 1.5; }
+.amap-w { fill: var(--abai-viz-context, #8a94a6); opacity: .75; cursor: pointer; stroke: var(--abai-ui-bg-2); stroke-width: .8; }
+.amap-w--inj { fill: none; stroke: var(--abai-viz-context, #8a94a6); stroke-width: 1.2; opacity: .8; }
+.amap-w--muted { opacity: .3; }
+.amap-w--attn { fill: var(--abai-ui-warning); opacity: 1; }
+.amap-w--dev { fill: var(--abai-ui-warning); opacity: 1; stroke: var(--abai-ui-text-1); stroke-width: 1; }
+.amap-w--alarm { fill: var(--abai-ui-danger); opacity: 1; stroke: var(--abai-ui-text-1); stroke-width: 1; }
+.amap-w--sel, .amap-w.is-sel { fill: var(--abai-ui-primary); opacity: 1; stroke: var(--abai-ui-text-1); stroke-width: 1.5; }
+.amap-w--inj.amap-w--dev, .amap-w--inj.amap-w--alarm { fill: none; stroke-width: 2; }
+.amap-w--inj.amap-w--dev { stroke: var(--abai-ui-warning); }
+.amap-w--inj.amap-w--alarm { stroke: var(--abai-ui-danger); }
+.amap-group path, .amap-group circle { fill: none; stroke: var(--abai-ui-warning); stroke-width: 1.5; stroke-dasharray: 5 3; cursor: pointer; }
+.amap-group--alarm path, .amap-group--alarm circle { stroke: var(--abai-ui-danger); }
+.amap-group--neutral path, .amap-group--neutral circle { stroke: var(--abai-ui-text-2); }
+.amap-group.is-sel path, .amap-group.is-sel circle { stroke: var(--abai-ui-primary); stroke-width: 2.5; stroke-dasharray: none; }
+.amap-num { fill: var(--abai-ui-bg-1); stroke: var(--abai-ui-text-2); }
+.amap-numt { font-size: 12px; font-weight: 700; fill: var(--abai-ui-text-1); }
+.amap-north path { fill: var(--abai-ui-text-2); }
+.amap-north text, .amap-scale text { font-size: 11px; fill: var(--abai-ui-text-3); }
+.amap-scale line { stroke: var(--abai-ui-text-2); stroke-width: 2; }
+.amap-tip { position: absolute; pointer-events: none; background: var(--abai-ui-bg-1); border: 1px solid var(--abai-ui-border-1); border-radius: 4px; padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+.amap-tip span { color: var(--abai-ui-text-2); }
+.amap-legend { position: absolute; left: 12px; top: 10px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--abai-ui-text-2); background: color-mix(in srgb, var(--abai-ui-bg-1) 85%, transparent); padding: 4px 8px; border-radius: 4px; }

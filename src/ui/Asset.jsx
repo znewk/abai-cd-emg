@@ -29,7 +29,7 @@ function twinKpis(id, s) {
   const runs = Object.values(s.runs).filter((r) => r.status === 'active');
   const n = (p) => runs.filter((r) => r.proc === p).length;
   switch (id) {
-    case 'well': return [{ label: 'Скважины в ремонте', value: f.repair, foot: `ремонтов в работе в системе: ${n('Б3')}` }, { label: 'Подбор ГНО в работе', value: n('Д4'), foot: 'ABAI Подбор ГНО' }, { label: 'Бурение онлайн', value: '1', unit: 'скв.', foot: 'скв. 4521 · горизонтальный ствол' }, { label: 'Техпроекты', value: n('Б1'), foot: 'скв. 4530 · проектный институт' }];
+    case 'well': return [{ label: 'Скважины в ремонте', value: f.repair, foot: `ремонтов в работе в системе: ${n('Б3')}` }, { label: 'Подбор ГНО в работе', value: n('Д4'), foot: 'ABAI Подбор ГНО' }, { label: 'Бурение онлайн', value: '1', unit: 'скв.', foot: 'скв. 4612 · горизонтальный ствол' }, { label: 'Техпроекты', value: n('Б1'), foot: 'скв. 4530 · проектный институт' }];
     case 'plast': return [{ label: 'Нагнетательные скважины', value: f.inj, foot: 'расходомеры — на 45 из 61' }, { label: 'ГГДМ В. Молдабек', value: 'Адаптация', foot: 'актуализация 2026' }, { label: 'Программа ГТМ 2027', value: 'Проект', foot: 'на согласовании' }, { label: 'ИИ работает для ЭМГ', value: 3, foot: 'ЦРНС, KMG AI SAP, ЭНД' }];
     case 'prod': return [{ label: 'Добыча нефти за сутки', value: fmtNum(f.qO), unit: 'т', foot: `жидкости ${fmtNum(f.qL)} м³` }, { label: 'Фонд в работе', value: f.work, unit: `из ${f.prod}`, foot: `в ремонте ${f.repair}, простой ${f.stop}` }, { label: 'Отклонения', value: f.warn, foot: 'выявлены автоматически' }, { label: 'Телеметрия ИСУ', value: 371, unit: 'из 372', foot: 'датчики давления — 27' }];
     case 'infra': return [{ label: 'АГЗУ', value: GEO.agzu.length, foot: 'замер дебита раз в 5 минут' }, { label: 'ДНС / КНС', value: '1 / 1', foot: 'ДНС-1, КНС-1' }, { label: 'Диагностика трубопроводов', value: n('Д6'), foot: 'коллектор АГЗУ-7 — ДНС-1' }, { label: 'Проекты обустройства', value: n('КС1'), foot: 'участок «Юго-Восток»' }];
@@ -42,7 +42,7 @@ const VIEW = { well: 'well', plast: 'plast', prod: 'prod', infra: 'infra', data:
 export function TwinPage({ id }) {
   const s = st.value;
   const T = id === 'data' ? { ...DATA_LAYER, icon: 'data', color: 'var(--ok)', owner: 'Служба данных ЦИО · КМГИ', procs: ['Д1'] } : TWINS[id];
-  const [focus, setFocus] = useState(id === 'well' ? 'w4521' : 'w2117');
+  const [focus, setFocus] = useState(id === 'well' ? 'w4612' : 'w2117');
   const [view, setView] = useState(id === 'plast' ? 'blk' : VIEW[id]);
   const [layer, setLayer] = useState(id === 'plast' ? 'pres' : 'sat');
   const [cellsOn, setCellsOn] = useState(id === 'plast');
@@ -65,7 +65,7 @@ export function TwinPage({ id }) {
         <Card pad0>
           <div style={{ padding: 14 }}>
             <Field3D mode={view} focus={focus} height={500} onPick={withWells ? pickWell : undefined} layer={layer} presK={p4State(s).k} cells={cellsOn}>
-              {id === 'well' && <Tabs value={view === 'well' ? focus : ''} onChange={(v) => { setFocus(v); setView('well'); }} items={[['w4521', 'Бурение · скв. 4521'], ['w2117', 'Ремонт · скв. 2117'], ...(view === 'well' && !['w4521', 'w2117'].includes(focus) ? [[focus, `скв. ${WELL[focus]?.num}`]] : [])]} />}
+              {id === 'well' && <Tabs value={view === 'well' ? focus : ''} onChange={(v) => { setFocus(v); setView('well'); }} items={[['w4612', 'Бурение · скв. 4612'], ['w2117', 'Ремонт · скв. 2117'], ...(view === 'well' && !['w4612', 'w2117'].includes(focus) ? [[focus, `скв. ${WELL[focus]?.num}`]] : [])]} />}
               {id === 'prod' && <Tabs value={view === 'prod' ? 'all' : focus} onChange={(v) => (v === 'all' ? setView('prod') : null)} items={[['all', 'Весь фонд'], ...(view === 'well' ? [[focus, `скв. ${WELL[focus]?.num}`]] : [])]} />}
               {id === 'plast' && <>
                 <Tabs value={view} onChange={setView} items={[['blk', 'Блок 3'], ['plast', 'Весь пласт']]} />

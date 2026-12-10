@@ -93,42 +93,69 @@ function build() {
   const injs = wells.filter((w) => w.type === 'inj');
   [...injs].sort(() => R() - 0.5).slice(0, 45).forEach((w) => { w.flowmeter = true; });
 
-  // АГЗУ: 16 узлов по сетке, скважины — к ближайшему
-  const agzu = [];
-  const gx = [-55, -27, 1, 29, 57], gz = [-26, 0, 26];
-  let k = 1;
-  for (const z of gz) for (const x of gx) {
-    if (!inField(x * 0.98, z * 0.98) && !(Math.abs(x) < 60)) continue;
-    agzu.push({ id: 'agzu' + k, name: 'АГЗУ-' + k, x: x + (R() - 0.5) * 4, z: z + (R() - 0.5) * 4 });
-    k++;
+  // Схема сбора по топоплану В. Молдабека: 41 ГЗУ (8–14 отводов), 3 СП, ЦППН «Кенбай» за границей съёмки.
+  // ГЗУ — кластеризация добывающих скважин (k-средних, детерминированно); узлы и привязка — демонстрационные.
+  const prodW = wells.filter((w) => w.type === 'prod').sort((a, b) => a.x - b.x || a.z - b.z);
+  let cen = Array.from({ length: 41 }, (_, i) => { const w = prodW[Math.floor((i + 0.5) * prodW.length / 41)]; return { x: w.x, z: w.z }; });
+  const nearest = (w, list) => { let bi = 0, bd = 1e9; list.forEach((c, i) => { const d = (c.x - w.x) ** 2 + (c.z - w.z) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+  for (let it = 0; it < 12; it++) {
+    const acc = cen.map(() => ({ x: 0, z: 0, n: 0 }));
+    for (const w of prodW) { const i = nearest(w, cen); acc[i].x += w.x; acc[i].z += w.z; acc[i].n++; }
+    cen = cen.map((c, i) => (acc[i].n ? { x: acc[i].x / acc[i].n, z: acc[i].z / acc[i].n } : c));
   }
-  agzu.push({ id: 'agzu' + k, name: 'АГЗУ-' + k, x: -66, z: 8 });
-  for (const w of wells) {
-    if (w.type !== 'prod') continue;
-    let best = null, bd = 1e9;
-    for (const a of agzu) { const d = (a.x - w.x) ** 2 + (a.z - w.z) ** 2; if (d < bd) { bd = d; best = a; } }
-    w.agzu = best.id;
+  // Ёмкость ГЗУ — не больше 14 отводов: лишние скважины уходят на соседнюю ГЗУ
+  const asg = new Map(prodW.map((w) => [w, nearest(w, cen)]));
+  for (let pass = 0; pass < 6; pass++) {
+    const cnt = cen.map(() => 0); asg.forEach((i) => cnt[i]++);
+    for (const [w, i] of asg) {
+      if (cnt[i] <= 14) continue;
+      const alt = cen.map((c, j) => ({ j, d: (c.x - w.x) ** 2 + (c.z - w.z) ** 2 })).filter((o) => o.j !== i && cnt[o.j] < 13).sort((a, b) => a.d - b.d)[0];
+      if (alt && alt.d < 220) { asg.set(w, alt.j); cnt[i]--; cnt[alt.j]++; }
+    }
   }
-  const dns = { id: 'dns1', name: 'ДНС-1', x: -4, z: 5 };
-  const kns = { id: 'kns1', name: 'КНС-1', x: -26, z: 16 };
-  const upn = { id: 'upn', name: 'На УПН', x: 92, z: 5 };
+  const sp = [
+    { id: 'sp1', name: 'СП-1', kind: 'sp', x: -46, z: 4 },
+    { id: 'sp2', name: 'СП-2', kind: 'sp', x: 4, z: -4 },
+    { id: 'sp3', name: 'СП-3', kind: 'sp', x: 50, z: 6 },
+  ];
+  const order = cen.map((c, i) => ({ c, i })).sort((a, b) => Math.round(a.c.z / 18) - Math.round(b.c.z / 18) || a.c.x - b.c.x);
+  // ГЗУ-7 — самая загруженная установка на СП-2 (сюжет: противодавление в коллекторе ГЗУ-7 → СП-2)
+  {
+    const cnt = cen.map(() => 0); asg.forEach((i) => cnt[i]++);
+    const onSp2 = order.map((o, k) => ({ k, o })).filter(({ o }) => nearest(o.c, sp) === 1).sort((a, b) => cnt[b.o.i] - cnt[a.o.i]);
+    const k7 = onSp2[0].k;
+    [order[6], order[k7]] = [order[k7], order[6]];
+  }
+  const agzu = order.map((o, k) => ({ id: 'agzu' + (k + 1), name: 'ГЗУ-' + (k + 1), x: o.c.x, z: o.c.z, _i: o.i }));
+  const byI = Object.fromEntries(agzu.map((a) => [a._i, a]));
+  for (const [w, i] of asg) w.agzu = byI[i].id;
+  agzu.forEach((a) => { delete a._i; });
+  for (const a of agzu) a.sp = sp[nearest(a, sp)].id;
+  const upn = { id: 'upn', name: 'ЦППН «Кенбай»', kind: 'cppn', x: 92, z: 5, ext: true };
+  const knsAll = [
+    { id: 'kns1', name: 'КНС-1', kind: 'kns', x: -26, z: 16 },
+    { id: 'kns2', name: 'КНС-2', kind: 'kns', x: 18, z: -22 },
+    { id: 'kns3', name: 'КНС-3', kind: 'kns', x: 40, z: 24 },
+  ];
   // ВРП для нагнетательных
   const vrp = [
     { id: 'vrp1', name: 'ВРП-1', x: -44, z: -30 }, { id: 'vrp2', name: 'ВРП-2', x: 44, z: -30 },
     { id: 'vrp3', name: 'ВРП-3', x: -44, z: 32 }, { id: 'vrp4', name: 'ВРП-4', x: 44, z: 32 },
   ];
+  for (const v of vrp) v.kns = knsAll[nearest(v, knsAll)].id;
   for (const w of wells) {
     if (w.type !== 'inj') continue;
     let best = null, bd = 1e9;
     for (const a of vrp) { const d = (a.x - w.x) ** 2 + (a.z - w.z) ** 2; if (d < bd) { bd = d; best = a; } }
     w.vrp = best.id;
   }
-  return { wells, agzu, dns, kns, upn, vrp, np, ni };
+  // dns и kns оставлены как ссылки для совместимости сцены: центральный СП и КНС-1
+  return { wells, agzu, sp, dns: sp[1], kns: knsAll[0], knsAll, upn, vrp, np, ni };
 }
 
 export const GEO = build();
 export const WELL = Object.fromEntries(GEO.wells.map((w) => [w.id, w]));
-export const NODE = Object.fromEntries([...GEO.agzu, GEO.dns, GEO.kns, GEO.upn, ...GEO.vrp].map((n) => [n.id, n]));
+export const NODE = Object.fromEntries([...GEO.agzu, ...GEO.sp, ...GEO.knsAll, GEO.upn, ...GEO.vrp].map((n) => [n.id, n]));
 
 // Скважины сюжета: подбираем добывающие скважины с нужными свойствами и закрепляем номера
 function pick(pred, prefer) {
@@ -146,17 +173,24 @@ function setNum(w, num, patch) {
 // Герой сценария: УЭЦН недалеко от свода, на АГЗУ-7
 const hero = pick((w) => Math.abs(w.x - 30) < 8 && Math.abs(w.z + 17) < 6, (a, b) => Math.abs(a.x - 30) + Math.abs(a.z + 17) - Math.abs(b.x - 30) - Math.abs(b.z + 17));
 setNum(hero, '2117', { gno: 'УЭЦН', qL: 52, wc: 86, qO: 6.3, status: 'alarm', pressure: true });
-setNum(pick((w) => w.x < -20 && w.z > 5, (a, b) => a.x - b.x), '1342', { gno: 'УЭЦН', qL: 41, wc: 88, qO: 4.3, status: 'repair' });
-setNum(pick((w) => w.x > 35 && w.z > 10, (a, b) => b.z - a.z), '1088', { gno: 'ШГН', qL: 14, wc: 84, qO: 1.9, status: 'repair' });
-setNum(pick((w) => w.x < -30 && w.z < -15, (a, b) => a.z - b.z), '1405', { gno: 'ШГН', qL: 12, wc: 90, qO: 1.0, status: 'repair' });
-setNum(pick((w) => w.x > 5 && w.x < 20 && w.z > 15, (a, b) => a.x - b.x), '1305', { gno: 'ШГН', qL: 18, wc: 83, qO: 2.6, status: 'warn' });
+// 1342 — проверка эффекта (оптимизация УЭЦН 18.11); 1088, 1405, 1187, 1219, 2263 — очередь ремонтов;
+// 1374 — ПРС-3 на скважине; 1416 — КРС-2; 1305 — нет достоверного замера
+setNum(pick((w) => w.x < -20 && w.z > 5, (a, b) => a.x - b.x), '1342', { gno: 'УЭЦН', qL: 41, wc: 88, qO: 4.3, status: 'work' });
+setNum(pick((w) => w.x > 35 && w.z > 10, (a, b) => b.z - a.z), '1088', { gno: 'УЭЦН', qL: 30, wc: 84, qO: 4.2, status: 'stop' });
+setNum(pick((w) => w.x < -30 && w.z < -15, (a, b) => a.z - b.z), '1405', { gno: 'ШГН', qL: 28, wc: 76, qO: 6.1, status: 'stop' });
+setNum(pick((w) => w.x > 5 && w.x < 20 && w.z > 15, (a, b) => a.x - b.x), '1305', { gno: 'ШГН', qL: 18, wc: 83, qO: 2.6, status: 'work' });
+setNum(pick((w) => w.x > 0 && w.x < 15 && w.z < -20, (a, b) => a.z - b.z), '1187', { gno: 'ШГН', qL: 16, wc: 80, qO: 2.8, status: 'stop' });
+setNum(pick((w) => w.x > -15 && w.x < 0 && w.z > 20, (a, b) => b.z - a.z), '1219', { gno: 'ШГН', qL: 11, wc: 82, qO: 1.7, status: 'stop' });
+setNum(pick((w) => w.x > 52 && Math.abs(w.z) < 12, (a, b) => b.x - a.x), '2263', { gno: 'УЭЦН', qL: 44, wc: 80, qO: 7.6, status: 'stop' });
+setNum(pick((w) => w.x < -50 && Math.abs(w.z) < 10, (a, b) => a.x - b.x), '1374', { gno: 'ШГН', qL: 30, wc: 74, qO: 6.8, status: 'repair' });
+setNum(pick((w) => w.x > 20 && w.x < 40 && w.z > 20, (a, b) => b.z - a.z), '1416', { gno: 'ШГН', qL: 12, wc: 79, qO: 2.2, status: 'repair' });
 // Несколько скважин с отклонениями режима для картины мониторинга
 let nWarn = 0;
 for (const w of GEO.wells) {
   if (w.type === 'prod' && !w.story && w.status === 'work' && nWarn < 11 && (Number(w.num) * 7) % 31 === 3) { w.status = 'warn'; nWarn++; }
 }
 // Новая горизонтальная скважина в бурении (ЦД скважины)
-export const NEW_WELL = { id: 'w4521', num: '4521', type: 'drill', x: 46, z: -18, top: resTop(46, -18), bot: resBot(46, -18), status: 'drill', horiz: { len: 26, az: -0.35 } };
+export const NEW_WELL = { id: 'w4612', num: '4612', type: 'drill', x: 46, z: -18, top: resTop(46, -18), bot: resBot(46, -18), status: 'drill', horiz: { len: 26, az: -0.35 } };
 WELL[NEW_WELL.id] = NEW_WELL;
 
 export const HERO = WELL.w2117;

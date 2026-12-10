@@ -83,7 +83,7 @@ function Mrp({ p10, p50, p90, run }) {
 
 // ---------- Бурение онлайн ----------
 function Drilling() {
-  const r = rng(4521);
+  const r = rng(4612);
   const days = Array.from({ length: 22 }, (_, i) => i);
   const plan = days.map((d) => Math.min(1840, d < 8 ? d * 110 : 880 + (d - 8) * 72));
   const factN = 15;
@@ -165,7 +165,7 @@ export function WellTwin() {
   const drill = tab === 'drill';
 
   const sections = drill ? [
-    <SideSection title="скв. 4521 · бурение" subtitle="горизонтальная · проект 1 840 м" stats={[
+    <SideSection title="скв. 4612 · бурение" subtitle="горизонтальная · проект 1 840 м" stats={[
       { label: 'Текущий забой', value: '1 146', unit: 'м' },
       { label: 'Выполнено', value: '62', unit: '%' },
       { label: 'Отставание', value: '−3,2', unit: 'сут', tone: 'warn' },
@@ -188,7 +188,7 @@ export function WellTwin() {
   const actions = [
     { id: 'mon', label: 'Мониторинг ГНО', icon: 'pump', active: tab === 'mon', onClick: () => setTab('mon') },
     { id: 'gno', label: 'Подбор ГНО', icon: 'target', active: tab === 'gno', badge: cur.r > 0.5 ? '!' : null, variant: cur.r > 0.5 ? 'warning' : undefined, onClick: () => setTab('gno') },
-    { id: 'drill', label: 'Бурение · скв. 4521', icon: 'well', active: drill, onClick: () => setTab('drill') },
+    { id: 'drill', label: 'Бурение · скв. 4612', icon: 'well', active: drill, onClick: () => setTab('drill') },
   ];
   const metrics = drill ? [
     { label: 'Мех. скорость', value: '15,2', unit: 'м/ч' },
@@ -201,7 +201,7 @@ export function WellTwin() {
     { label: 'Наработка', value: p.equip?.run, unit: `сут / МРП ${mrp[1]}` },
     { label: 'Риск 90 сут', value: `${Math.round(cur.r * 100)}%`, tone: cur.r > 0.6 ? 'bad' : cur.r > 0.35 ? 'warn' : 'ok' },
   ];
-  const crumbs = [['ЭМГ', '/'], ['В. Молдабек', '/field'], ['ЦД скважины', null], [drill ? 'скв. 4521 · бурение' : `скв. ${w.num}`]];
+  const crumbs = [['ЭМГ', '/'], ['В. Молдабек', '/field'], ['ЦД скважины', null], [drill ? 'скв. 4612 · бурение' : `скв. ${w.num}`]];
   const badge = drill ? { label: 'Бурение онлайн', tone: 'info' } : { label: STATUS_LABEL[k], tone: k === 'alarm' ? 'bad' : k === 'warn' ? 'warn' : k === 'work' ? 'ok' : 'info' };
 
   return (

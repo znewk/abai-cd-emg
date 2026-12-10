@@ -163,7 +163,7 @@ export function tickerItems(s) {
   items.push({ tone: 'warning', t: 'АГЗУ-7 · загрузка коллектора 94%', d: 'противодавление на 26 скважинах', to: '/twin/infra' });
   items.push({ tone: 'warning', t: 'скв. 1305 · нет достоверного замера', d: '3 суток, расхождение с телеметрией', to: '/twin/data' });
   items.push({ tone: 'primary', t: 'Ремонты · 5 скважин ждут бригаду', d: 'очередь по потерям', to: '/repairs' });
-  items.push({ tone: 'primary', t: 'Бурение скв. 4521 · горизонтальный участок', d: 'в графике', to: '/twin/well?tab=drill' });
+  items.push({ tone: 'primary', t: 'Бурение скв. 4612 · горизонтальный участок', d: 'в графике', to: '/twin/well?tab=drill' });
   return items;
 }
 export function Ticker() {
@@ -261,13 +261,14 @@ export function ObjDrawer() {
 }
 
 // ---------- AbaiTreeSelect: объект (ДЗО → НГДУ → месторождение → участок) ----------
-export const scope = signal(localStorage.getItem('emg-scope') || 'field');
+// Область — только организационная ось: ДЗО → НГДУ → месторождение (06b §3.2)
+const sc0 = localStorage.getItem('emg-scope');
+export const scope = signal(['emg', 'ngdu', 'field'].includes(sc0) ? sc0 : 'field');
 export const setScope = (v) => { scope.value = v; localStorage.setItem('emg-scope', v); };
 export const SCOPE_TREE = [
   { id: 'emg', label: FIELD.dzo, lvl: 0 },
   { id: 'ngdu', label: FIELD.ngdu, lvl: 1 },
   { id: 'field', label: FIELD.name, lvl: 2 },
-  ...BLOCKS.map((b) => ({ id: b.id, label: `${b.name} · ${b.sub}`, short: b.name, lvl: 3 })),
 ];
 export const scopeLabel = (v = scope.value) => { const n = SCOPE_TREE.find((x) => x.id === v); return n ? n.short || n.label : FIELD.name; };
 export const scopeBlock = () => (scope.value.startsWith('blk') ? scope.value : null);
@@ -277,7 +278,7 @@ export function ScopeSelect() {
     <div class={`abai-dropdown ${open ? 'abai-dropdown--open' : ''}`} onBlur={() => setTimeout(() => setOpen(false), 150)}>
       <button type="button" class="abai-dropdown__trigger" onClick={() => setOpen(!open)} title="Объект анализа">
         <span class="abai-dropdown__trigger-icon"><Icon n="map" s={13} /></span>
-        <span class="abai-dropdown__trigger-value">{scope.value.startsWith('blk') ? `${FIELD.short} · ${scopeLabel()}` : scopeLabel()}</span>
+        <span class="abai-dropdown__trigger-value">Область: ЭМГ · {scope.value === 'field' ? FIELD.short : scope.value === 'ngdu' ? 'НГДУ «Кайнармунайгаз»' : 'все месторождения'}</span>
         <span class="abai-dropdown__chevron">▼</span>
       </button>
       {open && (
@@ -285,7 +286,7 @@ export function ScopeSelect() {
           {SCOPE_TREE.map((n) => (
             <button type="button" class={`abai-dropdown__item ${scope.value === n.id ? 'abai-dropdown__item--active' : ''}`} style={{ paddingLeft: 10 + n.lvl * 16 }}
               onClick={(e) => { e.stopPropagation(); setScope(n.id); setOpen(false); }}>
-              <span style={{ color: 'var(--abai-ui-text-3)', width: 10 }}>{n.lvl < 3 ? '▾' : '·'}</span>{n.label}
+              <span style={{ color: 'var(--abai-ui-text-3)', width: 10 }}>{n.lvl < 2 ? '▾' : '·'}</span>{n.label}{n.id !== 'field' && <span class="xs mu" style={{ marginLeft: 8 }}>пилот: только В. Молдабек</span>}
             </button>
           ))}
         </div>

@@ -837,7 +837,7 @@ a.tile:hover, .tile.click:hover { border-color: var(--abai-ui-border-accent); ba
 .mod-main { min-width: 0; display: flex; flex-direction: column; }
 .mod-toolbar { position: sticky; top: 0; z-index: 20; }
 .mod-work { padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
-.mod-work.with-aside { grid-template-columns: minmax(0, 1fr) 320px; }
+.mod-work.with-aside { grid-template-columns: minmax(0, 1fr) 400px; }
 .mod-body { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .mod-aside { min-width: 0; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 56px; }
 .mod-body > .card, .mod-body > .grid { margin: 0 !important; }
@@ -848,3 +848,124 @@ a.tile:hover, .tile.click:hover { border-color: var(--abai-ui-border-accent); ba
 .ahead .me b { max-width: 130px; }
 .ahead .abai-navigation__link, .ahead .abai-navigation__trigger { padding: 6px 9px; }
 @media (max-width: 1500px) { .ahead .search { display: flex; } }
+
+/* ===== 04_design_system §5.1–5.3 (палитры проверены validate_palette.js) ===== */
+/* ===== ABAI viz-токены: проверены validate_palette.js (см. 04_design_system.md §1) ===== */
+:root, [data-theme='dark'] {
+  --abai-viz-cat-1: #3a82dc; --abai-viz-cat-2: #08b49b; --abai-viz-cat-3: #867d04;
+  --abai-viz-cat-4: #a855f7; --abai-viz-cat-5: #b94f87; --abai-viz-cat-6: #8e8df5;
+  --abai-viz-context: #646c84;
+  --abai-viz-norm: color-mix(in sRGB, var(--abai-ui-text-2) 16%, transparent);
+  --abai-viz-grid: var(--abai-ui-border-1);
+  --abai-viz-axis: var(--abai-ui-border-2);
+  --abai-viz-tick: var(--abai-ui-text-2);
+  --abai-viz-loss: #c28246;               /* шаг −3 расходящейся шкалы */
+  --abai-viz-total: color-mix(in sRGB, var(--abai-ui-text-2) 55%, transparent);
+  --abai-viz-danger-text: #ff8a8a; --abai-viz-warning-text: var(--abai-ui-warning); --abai-viz-success-text: var(--abai-ui-success);
+}
+[data-theme='light'] {
+  --abai-viz-cat-1: #3366ff; --abai-viz-cat-2: #008f83; --abai-viz-cat-3: #676000;
+  --abai-viz-cat-4: #6f2dbd; --abai-viz-cat-5: #973069; --abai-viz-cat-6: #615cbf;
+  --abai-viz-context: #8d93a6;
+  --abai-viz-norm: color-mix(in sRGB, var(--abai-ui-text-2) 10%, transparent);
+  --abai-viz-loss: #b47b46;
+  --abai-viz-danger-text: #b8202f; --abai-viz-warning-text: #8f4d00; --abai-viz-success-text: #007a43;
+}
+/* производные объявлены на каждой области темы — как в tokens.css */
+:root, [data-theme] {
+  --abai-viz-seq-100: #dbe9fe; --abai-viz-seq-200: #b2d0fc; --abai-viz-seq-300: #88b6fa; --abai-viz-seq-400: #5a98f3;
+  --abai-viz-seq-500: #347ae0; --abai-viz-seq-600: #1d60bc; --abai-viz-seq-700: #14488f;
+}
+/* Читаемость подписей: text-3 (2,11:1 в тёмной) только для disabled/плейсхолдеров */
+.abai-kpi-card__label, .abai-kpi-card__unit, .abai-kpi-card__meta,
+.abai-sidebar-section__stat-label, .abai-toolbar__metric-label, .fact .l, .kpi .l,
+.abai-table__element th, .tbl th, .tbl .MuiTableCell-head { color: var(--abai-ui-text-2) !important; }
+
+/* Плитка в норме нейтральна; цвет значения — только у статусов */
+.mcard .abai-kpi-card__value { color: var(--abai-ui-text-1); font-variant-numeric: normal; }
+.abai-kpi-card--warning .abai-kpi-card__value { color: var(--abai-viz-warning-text); }
+.abai-kpi-card--danger  .abai-kpi-card__value { color: var(--abai-viz-danger-text); }
+.abai-kpi-card--primary, .abai-kpi-card--success, .abai-kpi-card--teal, .abai-kpi-card--purple { --abai-kpi-color: var(--abai-ui-text-1); --abai-kpi-border: var(--abai-ui-border-1); }
+
+/* Текст статусов в мелких тегах — контраст ≥ 4,5:1 */
+.abai-tag--danger, .abai-pill--danger, .bdg.bad { --abai-tag-color: var(--abai-viz-danger-text); --abai-pill-color: var(--abai-viz-danger-text); color: var(--abai-viz-danger-text); }
+.abai-tag--warning, .abai-pill--warning, .bdg.warn { --abai-tag-color: var(--abai-viz-warning-text); --abai-pill-color: var(--abai-viz-warning-text); color: var(--abai-viz-warning-text); }
+.abai-tag--success, .abai-pill--success, .bdg.ok { --abai-tag-color: var(--abai-viz-success-text); --abai-pill-color: var(--abai-viz-success-text); color: var(--abai-viz-success-text); }
+
+/* Убрать градиенты и литералы из индикаторов */
+.bar i, .progress i { background: var(--abai-ui-primary); }
+.bar2 i { background: var(--abai-viz-context); }
+
+/* Бегущая строка: пульс только при непросмотренной тревоге */
+.abai-marquee__indicator { animation: none; }
+.abai-marquee--unacked .abai-marquee__indicator { animation: abai-marquee-pulse 1.8s ease-in-out infinite; }
+
+/* Пунктирные разделители → сплошные */
+.sysres { border-top-style: solid; }
+/* ---------- Viz: рамка, легенда, подсказка, состояния ---------- */
+.viz { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; font-family: var(--abai-ui-font-family); }
+.viz__head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.viz__title { margin: 0; color: var(--abai-ui-text-1); font-size: 12px; font-weight: 600; line-height: 16px; }
+.viz__meta { color: var(--abai-ui-text-2); font-size: 11px; white-space: nowrap; }
+.viz__actions { margin-left: auto; display: inline-flex; gap: 6px; }
+.viz__plot { position: relative; min-width: 0; }
+.viz__plot svg { display: block; overflow: visible; font-family: inherit; }
+.viz__plot.is-refetch svg { opacity: .5; transition: opacity .15s; }
+.viz-grid line { stroke: var(--abai-viz-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.viz-axis line, .viz-axis path { stroke: var(--abai-viz-axis); stroke-width: 1; shape-rendering: crispEdges; }
+.viz-tick { fill: var(--abai-viz-tick); font-size: 10px; font-variant-numeric: tabular-nums; }
+.viz-label { fill: var(--abai-ui-text-1); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--abai-ui-bg-3); stroke-width: 3px; stroke-linejoin: round; }
+.viz-label--mu { fill: var(--abai-ui-text-2); font-weight: 400; }
+.viz-norm { fill: var(--abai-viz-norm); }
+.viz-plan { stroke: var(--abai-ui-text-2); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.viz-cursor { stroke: var(--abai-viz-axis); stroke-width: 1; }
+.viz-dot { stroke: var(--abai-ui-bg-3); stroke-width: 2; }
+
+.viz-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--abai-ui-text-2); font-size: 11px; }
+.viz-legend__item { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; }
+.viz-legend__item[aria-pressed='false'] { opacity: .4; }
+.viz-key--line { width: 14px; height: 2px; border-radius: 1px; }
+.viz-key--bar { width: 8px; height: 8px; border-radius: 2px; }
+
+.viz-tip { position: absolute; z-index: 5; pointer-events: none; min-width: 180px; max-width: 260px; padding: 6px 8px; border: 1px solid var(--abai-ui-border-2); border-radius: var(--abai-ui-radius-md); background: var(--abai-ui-bg-6); box-shadow: var(--abai-ui-shadow-popover); color: var(--abai-ui-text-2); font-size: 11px; line-height: 1.35; }
+.viz-tip__title { margin-bottom: 3px; color: var(--abai-ui-text-2); }
+.viz-tip__row { display: flex; align-items: center; gap: 6px; }
+.viz-tip__row .k { width: 10px; height: 2px; flex: none; }
+.viz-tip__row .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viz-tip__row .v { color: var(--abai-ui-text-1); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.viz-tip__delta { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--abai-ui-border-1); }
+
+.viz-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--abai-ui-text-2); font-size: 11px; text-align: center; }
+
+/* ---------- Статус-маркеры (форма обязательна) ---------- */
+.st-mark { display: inline-block; width: 10px; height: 10px; flex: none; vertical-align: -1px; }
+.st-mark--attn  { border: 1.5px solid var(--abai-ui-warning); border-radius: 50%; }
+.st-mark--dev   { background: var(--abai-ui-warning); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.st-mark--alarm { background: var(--abai-ui-danger); transform: rotate(45deg) scale(.82); border-radius: 1px; }
+.st-mark--nodata{ border: 1.5px dashed var(--abai-ui-text-2); border-radius: 2px; }
+
+/* ---------- Bullet ---------- */
+.bullet { display: grid; grid-template-columns: minmax(60px, 1fr) auto; align-items: center; gap: 2px 10px; }
+.bullet__val { color: var(--abai-ui-text-1); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.bullet__val small { margin-left: 3px; color: var(--abai-ui-text-2); font-size: 10px; font-weight: 400; }
+.bullet__ref { grid-column: 1 / -1; color: var(--abai-ui-text-2); font-size: 10px; }
+
+/* ---------- Ячейка таблицы со спарклайном / bullet ---------- */
+.td-spark { width: 84px; padding-top: 0 !important; padding-bottom: 0 !important; }
+.td-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Viz: дополнения реализации ---------- */
+.viz-rowlab { display: flex; align-items: center; gap: 6px; height: 26px; color: var(--abai-ui-text-2); font-size: 11px; white-space: nowrap; overflow: hidden; }
+.viz-rowlab span { overflow: hidden; text-overflow: ellipsis; }
+.viz-collab { color: var(--abai-ui-text-2); font-size: 10px; line-height: 1.15; text-align: center; padding: 0 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.viz-key--line, .viz-key--bar { display: inline-block; }
+.rangebar { display: inline-block; vertical-align: middle; }
+.viz figure, figure.viz { margin: 0; }
+.st-mark--repair { width: 10px; height: 10px; border: 1.5px solid var(--abai-ui-text-2); border-radius: 2px; }
+
+/* Шапка: индикатор свежести данных (06b §3.2) */
+.data-ind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--abai-ui-text-2); text-decoration: none; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+.data-ind:hover { background: var(--abai-ui-bg-4); color: var(--abai-ui-text-1); }
+.data-ind__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--abai-ui-text-3); }
+.data-ind__dot.is-warn { background: var(--abai-ui-warning); }
+.data-ind__dot.is-bad { background: var(--abai-ui-danger); }
