@@ -21,8 +21,9 @@ const n1 = (v) => fmtNum(v, Math.abs(v) < 100 ? 1 : 0);
 const X0 = -80, X1 = 80, Z0 = -52, Z1 = 52, MW = 800, MH = 520;
 const mx = (x) => ((x - X0) / (X1 - X0)) * MW;
 const mz = (z) => ((z - Z0) / (Z1 - Z0)) * MH;
-const STOPS = ['#2c4fd6', '#21a8c9', '#4cc36b', '#e8c33a', '#e3612b'].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
-const colP = (p) => { const t = Math.min(0.999, Math.max(0, (p - 8) / 4.5)) * 4; const j = Math.floor(t), f = t - j; return STOPS[j].map((c, i) => Math.round(c + (STOPS[j + 1][i] - c) * f)); };
+const PAL = ['#313695', '#4575b4', '#74add1', '#abd9e9', '#e0f3f8', '#fee090', '#fdae61', '#f46d43', '#d73027'];
+const STOPS = PAL.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const colP = (p) => { const t = Math.min(0.999, Math.max(0, (p - 8) / 4.5)) * (STOPS.length - 1); const j = Math.floor(t), f = t - j; return STOPS[j].map((c, i) => Math.round(c + (STOPS[j + 1][i] - c) * f)); };
 const C = P4.cells;
 const Q0 = { c1: 118, c2: 164, c3: 0 };
 const REC = { c1: 175, c2: 95, c3: 140 };
@@ -67,7 +68,9 @@ function PMap({ month, layer, scen, sel, onSel, showLinks, blk, onBlk, show = 'a
   useEffect(() => {
     const c = cv.current; if (!c) return;
     const g = c.getContext('2d');
-    const nx = 160, nz = 104, img = g.createImageData(nx, nz);
+    const hi = layer !== 'crns', nx = hi ? 480 : 160, nz = hi ? 312 : 104, img = g.createImageData(nx, nz);
+    const PG = hi ? new Float32Array(nx * nz) : null;
+    if (hi) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) PG[j * nx + i] = pres(X0 + ((i + 0.5) / nx) * (X1 - X0), Z0 + ((j + 0.5) / nz) * (Z1 - Z0), k);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x = X0 + ((i + 0.5) / nx) * (X1 - X0), z = Z0 + ((j + 0.5) / nz) * (Z1 - Z0);
       const inF = (x / 78) ** 2 + (z / 50) ** 2 < 1;
@@ -78,10 +81,11 @@ function PMap({ month, layer, scen, sel, onSel, showLinks, blk, onBlk, show = 'a
         rgb = r > 0.05 ? [Math.round(base[0] + (30 - base[0]) * r), Math.round(base[1] + (190 - base[1]) * r), Math.round(base[2] + (120 - base[2]) * r)] : base;
         if (!inF) a = 0;
       } else {
-        const p = pres(x, z, k);
+        const p = PG[j * nx + i];
         rgb = colP(p);
-        if ((p * 2) % 1 < 0.07) rgb = rgb.map((v) => v * 0.62); // изобары через 0,5 МПа
-        if (!inF) a = 0;
+        const lv = Math.floor(p * 2), r1 = i < nx - 1 ? Math.floor(PG[j * nx + i + 1] * 2) : lv, d1 = j < nz - 1 ? Math.floor(PG[(j + 1) * nx + i] * 2) : lv;
+        if (lv !== r1 || lv !== d1) rgb = rgb.map((v) => v * 0.58); // изобары через 0,5 МПа
+        a = inF ? 225 : 0;
       }
       const o = (j * nx + i) * 4; img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = a;
     }
@@ -89,20 +93,23 @@ function PMap({ month, layer, scen, sel, onSel, showLinks, blk, onBlk, show = 'a
   }, [k, layer, themeMode.value]);
   const top = layer === 'crns' ? (() => { const pts = []; for (let i = 0; i < 40; i++) for (let j = 0; j < 26; j++) { const x = X0 + (i + 0.5) * 4, z = Z0 + (j + 0.5) * 4; pts.push({ x, z, r: rating(x, z) }); } pts.sort((a, b) => b.r - a.r); const out = []; for (const p of pts) { if (out.length >= 5) break; if (out.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > 16)) out.push(p); } return out; })() : [];
   return (
-    <Box sx={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', bgcolor: 'var(--surface)' }}>
+    <Box sx={{ position: 'relative', borderRadius: '6px', overflow: 'hidden', bgcolor: 'var(--abai-ui-bg-1)', border: '1px solid var(--line)', maxWidth: 'calc((100vh - 290px) * 800 / 520)', minWidth: 520, mx: 'auto' }}>
       <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', imageRendering: 'auto' }} />
       <svg viewBox={`0 0 ${MW} ${MH}`} width="100%" style={{ display: 'block', position: 'relative' }}>
-        {BLOCKS.map((b) => <g style={{ cursor: onBlk ? 'pointer' : 'default' }} onClick={() => onBlk && onBlk(blk === b.id ? null : b.id)}><ellipse cx={mx(b.x)} cy={mz(b.z)} rx={(b.rx / (X1 - X0)) * MW} ry={(b.rz / (Z1 - Z0)) * MH} fill={blk === b.id ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,0)'} stroke={blk === b.id ? '#fff' : b.alert ? 'var(--abai-ui-warning)' : 'rgba(255,255,255,.55)'} stroke-width={blk === b.id ? 3 : b.alert ? 2.2 : 1.2} stroke-dasharray={blk === b.id ? '' : '6 5'} /><text x={mx(b.x)} y={mz(b.z - b.rz) - 5} text-anchor="middle" font-size="12" font-weight="700" fill={b.alert ? 'var(--abai-ui-warning)' : '#fff'} style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.45)', strokeWidth: 3 }}>{b.name}</text></g>)}
-        {showLinks && C.map((c) => c.prods.map((p) => { const a = WELL[c.inj], b = WELL[p.id]; return <line x1={mx(a.x)} y1={mz(a.z)} x2={mx(b.x)} y2={mz(b.z)} stroke="#fff" stroke-width={1 + p.k * 7} opacity=".75" stroke-linecap="round" />; }))}
+        <g stroke="rgba(255,255,255,.07)" stroke-width="1">{[1, 2, 3, 4, 5, 6, 7].map((i) => <line x1={i * 100} y1="0" x2={i * 100} y2={MH} />)}{[1, 2, 3, 4].map((i) => <line x1="0" y1={i * 104} x2={MW} y2={i * 104} />)}</g>
+        <ellipse cx={mx(0)} cy={mz(0)} rx={(78 / (X1 - X0)) * MW} ry={(50 / (Z1 - Z0)) * MH} fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1" />
+        <g transform={`translate(${MW - 26},26)`} fill="var(--abai-ui-text-2)" font-size="9" text-anchor="middle"><path d="M0,-14 L5,4 L0,0 L-5,4 z" fill="var(--abai-ui-text-2)" /><text y="15">С</text></g>
+        {BLOCKS.map((b) => <g style={{ cursor: onBlk ? 'pointer' : 'default' }} onClick={() => onBlk && onBlk(blk === b.id ? null : b.id)}><ellipse cx={mx(b.x)} cy={mz(b.z)} rx={(b.rx / (X1 - X0)) * MW} ry={(b.rz / (Z1 - Z0)) * MH} fill={blk === b.id ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,0)'} stroke={blk === b.id ? '#fff' : b.alert ? 'var(--abai-ui-danger)' : 'rgba(20,24,32,.55)'} stroke-width={blk === b.id ? 1.6 : 1} stroke-dasharray={blk === b.id ? '' : '4 3'} /><text x={mx(b.x)} y={mz(b.z - b.rz) - 4} text-anchor="middle" font-size="9.5" font-weight="600" letter-spacing=".3" fill={b.alert ? '#ffd9d6' : 'rgba(20,24,32,.85)'} style={{ paintOrder: 'stroke', stroke: b.alert ? 'rgba(120,20,20,.6)' : 'rgba(255,255,255,.45)', strokeWidth: 2.5 }}>{b.name}</text></g>)}
+        {showLinks && C.map((c) => c.prods.map((p) => { const a = WELL[c.inj], b = WELL[p.id]; return <line x1={mx(a.x)} y1={mz(a.z)} x2={mx(b.x)} y2={mz(b.z)} stroke="#fff" stroke-width={0.6 + p.k * 2.4} opacity=".7" stroke-linecap="round" />; }))}
         {GEO.wells.filter((w) => show === 'all' || (show === 'inj' ? w.type === 'inj' : w.type !== 'inj')).map((w) => {
           const kk = ws[w.id] || (w.type === 'inj' ? 'inj' : w.status);
           const on = sel === w.id;
           const big = C.some((c) => c.inj === w.id);
           return w.type === 'inj'
-            ? <path d={`M${mx(w.x)},${mz(w.z) - (big ? 8 : 5)} l${big ? 7 : 4.5},${big ? 12 : 8} l-${big ? 14 : 9},0 z`} fill={kk === 'inj' ? 'var(--abai-ui-primary)' : kk === 'repair' ? '#5b6ee8' : 'var(--abai-ui-text-2)'} stroke={on ? '#fff' : 'rgba(0,0,0,.5)'} stroke-width={on ? 2.5 : 1} style={{ cursor: 'pointer' }} onClick={() => onSel(w.id)} onMouseEnter={() => setHov(w)} onMouseLeave={() => setHov(null)} />
-            : <circle cx={mx(w.x)} cy={mz(w.z)} r={on ? 6 : 3.2} fill={STATUS_COLOR[kk]} stroke={on ? '#fff' : 'rgba(0,0,0,.45)'} stroke-width={on ? 2.5 : 0.8} style={{ cursor: 'pointer' }} onClick={() => onSel(w.id)} onMouseEnter={() => setHov(w)} onMouseLeave={() => setHov(null)} />;
+            ? <path d={`M${mx(w.x)},${mz(w.z) - (big ? 5 : 3.4)} l${big ? 4.5 : 3},${big ? 8 : 5.6} l-${big ? 9 : 6},0 z`} fill={kk === 'inj' ? 'var(--abai-ui-primary)' : kk === 'repair' ? '#5b6ee8' : 'var(--abai-ui-text-2)'} stroke={on ? '#fff' : 'rgba(10,14,22,.8)'} stroke-width={on ? 1.8 : 0.6} style={{ cursor: 'pointer' }} onClick={() => onSel(w.id)} onMouseEnter={() => setHov(w)} onMouseLeave={() => setHov(null)} />
+            : <circle cx={mx(w.x)} cy={mz(w.z)} r={on ? 4.2 : 2} fill={kk === 'work' || kk === 'ok' ? '#1b1f27' : STATUS_COLOR[kk]} stroke={on ? '#fff' : 'rgba(255,255,255,.55)'} stroke-width={on ? 1.6 : 0.5} style={{ cursor: 'pointer' }} onClick={() => onSel(w.id)} onMouseEnter={() => setHov(w)} onMouseLeave={() => setHov(null)} />;
         })}
-        {top.map((p, i) => <g style={{ cursor: 'pointer' }} onClick={() => pick && pick(i)}><circle cx={mx(p.x)} cy={mz(p.z)} r="11" fill="var(--abai-ui-success)" stroke="#fff" stroke-width="2" /><text x={mx(p.x)} y={mz(p.z) + 4} text-anchor="middle" font-size="11" font-weight="800" fill="#fff">{i + 1}</text><text x={mx(p.x) + 15} y={mz(p.z) + 4} font-size="11.5" font-weight="700" fill="#fff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.55)', strokeWidth: 3 }}>{fmtNum(p.r, 2)}</text></g>)}
+        {top.map((p, i) => <g style={{ cursor: 'pointer' }} onClick={() => pick && pick(i)}><circle cx={mx(p.x)} cy={mz(p.z)} r="7.5" fill="var(--abai-ui-success)" stroke="#fff" stroke-width="1.2" /><text x={mx(p.x)} y={mz(p.z) + 3} text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">{i + 1}</text><text x={mx(p.x) + 11} y={mz(p.z) + 3} font-size="9" font-weight="600" fill="#fff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,.55)', strokeWidth: 3 }}>{fmtNum(p.r, 2)}</text></g>)}
       </svg>
       {topOut && topOut(top)}
       {hov && (
@@ -117,7 +124,7 @@ function PMap({ month, layer, scen, sel, onSel, showLinks, blk, onBlk, show = 'a
 function Legend({ layer }) {
   return layer === 'crns'
     ? <Stack direction="row" spacing={1.5} alignItems="center" sx={{ fontSize: 12, color: 'text.secondary' }}><Box sx={{ width: 120, height: 8, borderRadius: 4, background: 'linear-gradient(90deg, var(--surface), #1ebe78)' }} /><span>рейтинг ячейки 0 → 1 · ЦРНС 2.0 (ИИ-Р-02, работает для ЭМГ) · кружки — лучшие точки</span></Stack>
-    : <Stack direction="row" spacing={1.5} alignItems="center" sx={{ fontSize: 12, color: 'text.secondary' }} useFlexGap flexWrap="wrap"><Box sx={{ width: 120, height: 8, borderRadius: 4, background: 'linear-gradient(90deg,#2c4fd6,#21a8c9,#4cc36b,#e8c33a,#e3612b)' }} /><span>8 → 12,5 МПа · изобары через 0,5 МПа</span><span>● добывающие</span><span>▲ нагнетательные</span><span>— межскважинные связи (толщина — доля влияния)</span></Stack>;
+    : <Stack direction="row" spacing={1.5} alignItems="center" sx={{ fontSize: 12, color: 'text.secondary' }} useFlexGap flexWrap="wrap"><Box sx={{ width: 120, height: 8, borderRadius: 4, background: `linear-gradient(90deg,${PAL.join(',')})` }} /><span>8 → 12,5 МПа · изобары через 0,5 МПа</span><span>● добывающие</span><span>▲ нагнетательные</span><span>— межскважинные связи (толщина — доля влияния)</span></Stack>;
 }
 
 
