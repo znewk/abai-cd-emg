@@ -31,6 +31,7 @@ import { InfraPage } from './ui/pages/Infra.jsx';
 import { RepairsPage } from './ui/pages/RepairsPage.jsx';
 import { MeasuresPage } from './ui/pages/Measures.jsx';
 import { go } from './router.js';
+import { ActionDrawer } from './ui/dev/ActionDrawer.jsx';
 import { DEV } from './data/asset.js';
 import { nodeOf } from './engine/exec.js';
 
@@ -113,6 +114,7 @@ export function App() {
       <Toasts />
       <ObjDrawer />
       <ExecDialog />
+      <ActionDrawer />
     </div>
   );
 }
