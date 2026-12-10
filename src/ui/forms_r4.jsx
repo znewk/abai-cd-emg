@@ -33,7 +33,7 @@ const cellRow = (c) => (
     <TableCell className="r num">{c.comp ? `${c.comp}%` : '—'}</TableCell>
     <TableCell>{c.measure}</TableCell>
     <TableCell className="r num">{c.from} → <b>{c.to}</b></TableCell>
-    <TableCell className="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell>
+    <TableCell className="r num" style={{ color: 'var(--ok)' }}>+{fmtNum(c.dQo, 1)}</TableCell>
     <TableCell className="r num">{c.dQw}</TableCell>
   </TableRow>
 );
@@ -48,7 +48,7 @@ export const CellTable = ({ cells = C, sel, onToggle }) => (
           <TableCell className="r num">{c.comp ? `${c.comp}%` : '—'}</TableCell>
           <TableCell>{c.measure}</TableCell>
           <TableCell className="r num">{c.from} → <b>{c.to}</b></TableCell>
-          <TableCell className="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell>
+          <TableCell className="r num" style={{ color: 'var(--ok)' }}>+{fmtNum(c.dQo, 1)}</TableCell>
           <TableCell className="r num">{c.dQw}</TableCell>
         </TableRow>
       ) : cellRow(c))}
@@ -62,7 +62,7 @@ export const Map3D = ({ k = 0, cells = true, h = 420 }) => (
 export const IsoLegend = () => (
   <div class="row wrap small mu" style={{ gap: 14, marginTop: 8 }}>
     <span class="row gap6"><span style={{ width: 90, height: 8, borderRadius: 4, background: 'linear-gradient(90deg,#2c4fd6,#21a8c9,#4cc36b,#e8c33a,#e3612b)' }} />пластовое давление 8 → 12,5 МПа</span>
-    <span class="row gap6"><span style={{ width: 18, height: 3, background: '#1f5fd1' }} />межскважинная связь (толщина — доля влияния)</span>
+    <span class="row gap6"><span style={{ width: 18, height: 3, background: 'var(--accent)' }} />межскважинная связь (толщина — доля влияния)</span>
   </div>
 );
 const histT = (r, c) => r && r.hist.find((h) => h.code === c)?.t;
@@ -83,9 +83,9 @@ export function OptRun({ value = 'e417', onChange, readOnly }) {
   const best = SCEN.find((x) => x.best);
   const fc = (x) => FC_M.map((_, i) => +(FC_BASE[i] + (x.oil / best.oil) * DQO * Math.min(1, (i + 1) / 2.5) * (x.id === 'e256' ? 1 - i * 0.04 : 1)).toFixed(1));
   const series = [
-    { name: cur.id === 'e0' ? 'Базовый вариант' : cur.best ? 'Рекомендуемый вариант' : 'Выбранный вариант', color: cur.ok ? '#128458' : '#1f5fd1', data: FC_M.map((m, i) => ({ x: m, y: fc(cur)[i] })), area: true },
-    ...(cur.id !== 'e0' ? [{ name: 'Базовый вариант', color: '#94a1b4', dash: true, data: FC_M.map((m, i) => ({ x: m, y: FC_BASE[i] })) }] : []),
-    ...(!cur.best && cur.id !== 'e0' ? [{ name: 'Рекомендуемый вариант', color: '#128458', dash: true, data: FC_M.map((m, i) => ({ x: m, y: fc(best)[i] })) }] : []),
+    { name: cur.id === 'e0' ? 'Базовый вариант' : cur.best ? 'Рекомендуемый вариант' : 'Выбранный вариант', color: cur.ok ? 'var(--ok)' : 'var(--accent)', data: FC_M.map((m, i) => ({ x: m, y: fc(cur)[i] })), area: true },
+    ...(cur.id !== 'e0' ? [{ name: 'Базовый вариант', color: 'var(--mu2)', dash: true, data: FC_M.map((m, i) => ({ x: m, y: FC_BASE[i] })) }] : []),
+    ...(!cur.best && cur.id !== 'e0' ? [{ name: 'Рекомендуемый вариант', color: 'var(--ok)', dash: true, data: FC_M.map((m, i) => ({ x: m, y: fc(best)[i] })) }] : []),
   ];
   return (
     <div class="col" style={{ gap: 14 }}>
@@ -125,7 +125,7 @@ export function CellsExplorer({ sel, onToggle, k = 0, h = 430 }) {
   return (
     <div>
       <Field3D mode="blk" focus="blk" layer="pres" presK={k} cells height={h} legend={false} cellFocus={focus} onPick={pick}>
-        {focus && <Btn size="sm" style={{ background: 'rgba(255,255,255,.94)' }} onClick={() => setFocus(null)}>Все ячейки</Btn>}
+        {focus && <Btn size="sm" style={{ background: 'var(--glass)' }} onClick={() => setFocus(null)}>Все ячейки</Btn>}
       </Field3D>
       <IsoLegend />
       <div style={{ overflowX: 'auto', marginTop: 12 }}><Table size="small" className="tbl celltbl">
@@ -139,9 +139,9 @@ export function CellsExplorer({ sel, onToggle, k = 0, h = 430 }) {
                 <TableCell className="r num">{c.comp ? `${c.comp}%` : '—'}</TableCell>
                 <TableCell>{c.measure}</TableCell>
                 <TableCell className="r num">{c.from} → <b>{c.to}</b></TableCell>
-                <TableCell className="r num" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell>
+                <TableCell className="r num" style={{ color: 'var(--ok)' }}>+{fmtNum(c.dQo, 1)}</TableCell>
                 <TableCell className="r num">{c.dQw}</TableCell>
-                <TableCell className="r"><Icon n={focus === c.id ? 'chevd' : 'chev'} s={16} c="#94a1b4" /></TableCell>
+                <TableCell className="r"><Icon n={focus === c.id ? 'chevd' : 'chev'} s={16} c="var(--mu2)" /></TableCell>
               </TableRow>
               {focus === c.id && (
                 <TableRow className="detail"><TableCell colSpan={onToggle ? 8 : 7}>
@@ -199,8 +199,8 @@ export const S1 = {
       { h: 'Карта изобар · кровля продуктивного пласта', icon: 'map', body: <><Map3D k={0} cells={false} /><IsoLegend /></> },
       { h: 'Динамика за 12 месяцев', icon: 'prod', body: (
         <div class="grid g2" style={{ gap: 14 }}>
-          <div><div class="small b">Пластовое давление, МПа</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: '#c9363c', data: MONTHS.map((m, i) => ({ x: m, y: PRES[i] })), dots: true, area: true }]} xTicks={6} legend={false} /></div>
-          <div><div class="small b">Компенсация отбора закачкой, %</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: '#1f5fd1', data: MONTHS.map((m, i) => ({ x: m, y: COMP[i] })), dots: true }, { name: 'Норматив', color: '#128458', dash: true, data: MONTHS.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} /></div>
+          <div><div class="small b">Пластовое давление, МПа</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: 'var(--bad)', data: MONTHS.map((m, i) => ({ x: m, y: PRES[i] })), dots: true, area: true }]} xTicks={6} legend={false} /></div>
+          <div><div class="small b">Компенсация отбора закачкой, %</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: 'var(--accent)', data: MONTHS.map((m, i) => ({ x: m, y: COMP[i] })), dots: true }, { name: 'Норматив', color: 'var(--ok)', dash: true, data: MONTHS.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} /></div>
         </div>
       ) },
     ],
@@ -238,8 +238,8 @@ export const S1 = {
               { l: 'Добыча нефти блока', v: fmtNum(BLOCK_QO, 1), u: 'т/сут' },
             ]} />
             <div class="grid g2" style={{ gap: 14, marginTop: 12 }}>
-              <div><div class="small b">Пластовое давление, МПа</div><LineChart h={150} w={520} series={[{ name: 'Факт', color: '#c9363c', data: MONTHS.map((m, i) => ({ x: m, y: PRES[i] })), dots: true, area: true }]} xTicks={6} legend={false} /></div>
-              <div><div class="small b">Компенсация отбора, %</div><LineChart h={150} w={520} series={[{ name: 'Факт', color: '#1f5fd1', data: MONTHS.map((m, i) => ({ x: m, y: COMP[i] })), dots: true }, { name: 'Норматив', color: '#128458', dash: true, data: MONTHS.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} legend={false} /></div>
+              <div><div class="small b">Пластовое давление, МПа</div><LineChart h={150} w={520} series={[{ name: 'Факт', color: 'var(--bad)', data: MONTHS.map((m, i) => ({ x: m, y: PRES[i] })), dots: true, area: true }]} xTicks={6} legend={false} /></div>
+              <div><div class="small b">Компенсация отбора, %</div><LineChart h={150} w={520} series={[{ name: 'Факт', color: 'var(--accent)', data: MONTHS.map((m, i) => ({ x: m, y: COMP[i] })), dots: true }, { name: 'Норматив', color: 'var(--ok)', dash: true, data: MONTHS.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} legend={false} /></div>
             </div>
           </>
         ) },
@@ -263,7 +263,7 @@ export const S1 = {
               ['Пропускная способность КНС-1', 'проверит система после согласования (шаг 4.6)'],
               ['Срок ремонта нагн. скв. ' + KRSN, 'окно бригады КРС-4 через 2 сут · норма 64 ч'],
               ['Реакция добывающих скважин', 'прогноз начала реакции 12–20 сут · мониторинг 30 сут'],
-            ].map(([a, b]) => <div class="row small" style={{ alignItems: 'flex-start' }}><span class="dot" style={{ background: '#e7a01b', marginTop: 6 }} /><div><b>{a}</b><span class="mu"> — {b}</span></div></div>)}
+            ].map(([a, b]) => <div class="row small" style={{ alignItems: 'flex-start' }}><span class="dot" style={{ background: 'var(--abai-ui-warning)', marginTop: 6 }} /><div><b>{a}</b><span class="mu"> — {b}</span></div></div>)}
           </div>
         ) },
         note && { h: 'Комментарий ЦИО', icon: 'user', body: <div class="sysres"><span class="ic"><Icon n="user" s={15} /></span><div class="small">«{note}»</div></div> },
@@ -380,8 +380,8 @@ export const S1 = {
         { h: 'Карта изобар после мероприятий', icon: 'map', body: <><Map3D k={1} cells /><IsoLegend /></> },
         { h: 'Динамика блока 3', icon: 'prod', body: (
           <div class="grid g2" style={{ gap: 14 }}>
-            <div><div class="small b">Пластовое давление, МПа</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: '#1f5fd1', data: [...MONTHS, ...AFTER_M].map((m, i) => ({ x: m, y: [...PRES, ...PRES_A][i] })), dots: true, area: true }]} xTicks={7} legend={false} marks={[{ i: 11, label: 'новые режимы', color: '#128458' }]} /></div>
-            <div><div class="small b">Компенсация отбора закачкой, %</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: '#1f5fd1', data: [...MONTHS, ...AFTER_M].map((m, i) => ({ x: m, y: [...COMP, ...COMP_A][i] })), dots: true }, { name: 'Норматив', color: '#128458', dash: true, data: [...MONTHS, ...AFTER_M].map((m) => ({ x: m, y: 100 })) }]} xTicks={7} /></div>
+            <div><div class="small b">Пластовое давление, МПа</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: 'var(--accent)', data: [...MONTHS, ...AFTER_M].map((m, i) => ({ x: m, y: [...PRES, ...PRES_A][i] })), dots: true, area: true }]} xTicks={7} legend={false} marks={[{ i: 11, label: 'новые режимы', color: 'var(--ok)' }]} /></div>
+            <div><div class="small b">Компенсация отбора закачкой, %</div><LineChart h={180} w={520} series={[{ name: 'Факт', color: 'var(--accent)', data: [...MONTHS, ...AFTER_M].map((m, i) => ({ x: m, y: [...COMP, ...COMP_A][i] })), dots: true }, { name: 'Норматив', color: 'var(--ok)', dash: true, data: [...MONTHS, ...AFTER_M].map((m) => ({ x: m, y: 100 })) }]} xTicks={7} /></div>
           </div>
         ) },
         { h: 'Эффект мероприятий', icon: 'check', body: <Facts items={[

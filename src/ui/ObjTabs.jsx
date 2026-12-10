@@ -21,7 +21,7 @@ const stOf = (ws, w) => ws[w.id] || (w.type === 'inj' ? 'inj' : w.type === 'dril
 
 export function ObjTabs({ items, value, onChange }) {
   return (
-    <MTabs value={value} onChange={(e, v) => onChange(v)} variant="scrollable" sx={{ mb: 2, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 14.5, minHeight: 46 } }}>
+    <MTabs value={value} onChange={(e, v) => onChange(v)} variant="scrollable" sx={{ mb: 2 }}>
       {items.map(([k, l]) => <Tab value={k} label={l} />)}
     </MTabs>
   );
@@ -50,7 +50,7 @@ export function WellRegime({ w, k, p, s }) {
             </TableBody>
           </Table>
         </Card>
-        <Card title="Закачка за 12 месяцев, м³/сут"><LineChart h={210} w={620} series={[{ name: 'Закачка', color: '#1f5fd1', data: months.map((m) => ({ x: m.x, y: m.v })), area: true }]} xTicks={6} legend={false} yMin={0} /></Card>
+        <Card title="Закачка за 12 месяцев, м³/сут"><LineChart h={210} w={620} series={[{ name: 'Закачка', color: 'var(--accent)', data: months.map((m) => ({ x: m.x, y: m.v })), area: true }]} xTicks={6} legend={false} yMin={0} /></Card>
       </div>
     );
   }
@@ -80,24 +80,24 @@ export function WellRegime({ w, k, p, s }) {
             <TableBody>{rows.map(([l, a, b, src]) => {
               const dv = a ? ((b - a) / a) * 100 : 0;
               const bad = Math.abs(dv) > 10;
-              return <TableRow><TableCell>{l}</TableCell><TableCell className="r">{fmtNum(a, String(a).includes('.') ? 1 : 0)}</TableCell><TableCell className="r b" style={{ color: bad ? '#c9363c' : undefined }}>{fmtNum(b, String(b).includes('.') ? 1 : 0)}</TableCell><TableCell className="r" style={{ color: bad ? '#c9363c' : '#6a7990' }}>{dv > 0 ? '+' : ''}{fmtNum(dv, 1)}%</TableCell><TableCell><Src>{src}</Src></TableCell></TableRow>;
+              return <TableRow><TableCell>{l}</TableCell><TableCell className="r">{fmtNum(a, String(a).includes('.') ? 1 : 0)}</TableCell><TableCell className="r b" style={{ color: bad ? 'var(--bad)' : undefined }}>{fmtNum(b, String(b).includes('.') ? 1 : 0)}</TableCell><TableCell className="r" style={{ color: bad ? 'var(--bad)' : 'var(--mu)' }}>{dv > 0 ? '+' : ''}{fmtNum(dv, 1)}%</TableCell><TableCell><Src>{src}</Src></TableCell></TableRow>;
             })}</TableBody>
           </Table>
         </Card>
         <Card title="Замеры АГЗУ" sub={`${NODE[w.agzu]?.name || 'АГЗУ'} · автоматически, по графику переключений`}>
           <Table size="small" className="tbl">
             <TableHead><TableRow><TableCell>Время</TableCell><TableCell className="r">Жидкость, м³/сут</TableCell><TableCell className="r">Нефть, т/сут</TableCell><TableCell className="r">Обводн., %</TableCell><TableCell className="r">Замер, мин</TableCell></TableRow></TableHead>
-            <TableBody>{meas.map((m) => <TableRow><TableCell className="num">{d2(m.t.getDate())}.{d2(m.t.getMonth() + 1)} {d2(m.t.getHours())}:{d2(m.t.getMinutes())}</TableCell><TableCell className="r b" style={{ color: m.alarm ? '#c9363c' : undefined }}>{m.qL}</TableCell><TableCell className="r">{fmtNum(m.qO, 1)}</TableCell><TableCell className="r">{m.wc}</TableCell><TableCell className="r">{m.dur}</TableCell></TableRow>)}</TableBody>
+            <TableBody>{meas.map((m) => <TableRow><TableCell className="num">{d2(m.t.getDate())}.{d2(m.t.getMonth() + 1)} {d2(m.t.getHours())}:{d2(m.t.getMinutes())}</TableCell><TableCell className="r b" style={{ color: m.alarm ? 'var(--bad)' : undefined }}>{m.qL}</TableCell><TableCell className="r">{fmtNum(m.qO, 1)}</TableCell><TableCell className="r">{m.wc}</TableCell><TableCell className="r">{m.dur}</TableCell></TableRow>)}</TableBody>
           </Table>
         </Card>
       </div>
       {series ? (
         <Card title="Добыча нефти за 30 суток, т/сут" sub="Суточные данные ЦД добычи · режим — пунктир">
-          <LineChart h={230} w={1300} unit="т/сут" series={[{ name: 'Факт', color: '#1f5fd1', data: series.map((x) => ({ x: x.x, y: x.y || null })), area: true }, { name: 'Режим', color: '#128458', dash: true, data: series.map((x) => ({ x: x.x, y: x.plan })) }]} xFmt={(x) => `${d2(x.getDate())}.${d2(x.getMonth() + 1)}`} xTicks={10} yMin={0} />
+          <LineChart h={230} w={1300} unit="т/сут" series={[{ name: 'Факт', color: 'var(--accent)', data: series.map((x) => ({ x: x.x, y: x.y || null })), area: true }, { name: 'Режим', color: 'var(--ok)', dash: true, data: series.map((x) => ({ x: x.x, y: x.plan })) }]} xFmt={(x) => `${d2(x.getDate())}.${d2(x.getMonth() + 1)}`} xTicks={10} yMin={0} />
         </Card>
       ) : (
         <Card title="Добыча за 12 месяцев" sub="Среднесуточные значения по месяцам">
-          <LineChart h={230} w={1300} series={[{ name: 'Нефть, т/сут', color: '#1f5fd1', data: p.hist.map((x) => ({ x: x.x, y: x.qO })), area: true }, { name: 'Жидкость, м³/сут', color: '#94a1b4', dash: true, data: p.hist.map((x) => ({ x: x.x, y: x.qL })) }]} xTicks={12} yMin={0} />
+          <LineChart h={230} w={1300} series={[{ name: 'Нефть, т/сут', color: 'var(--accent)', data: p.hist.map((x) => ({ x: x.x, y: x.qO })), area: true }, { name: 'Жидкость, м³/сут', color: 'var(--mu2)', dash: true, data: p.hist.map((x) => ({ x: x.x, y: x.qL })) }]} xTicks={12} yMin={0} />
         </Card>
       )}
     </>
@@ -114,20 +114,20 @@ function Schematic({ w, p }) {
   return (
     <svg viewBox="0 0 330 450" style={{ width: '100%', maxWidth: 320, display: 'block', margin: '0 auto' }}>
       <rect x="0" y="12" width="330" height="8" fill="#c9b48a" />
-      <rect x="70" y={Y(0)} width="80" height={Y(50) - Y(0)} fill="none" stroke="#6a7990" stroke-width="3" />
-      <text x="156" y={Y(30)} font-size="10" fill="#6a7990">кондуктор 245 мм · 50 м</text>
-      <line x1="86" y1={Y(0)} x2="86" y2={Y(bottom)} stroke="#3f4f68" stroke-width="3" />
-      <line x1="134" y1={Y(0)} x2="134" y2={Y(bottom)} stroke="#3f4f68" stroke-width="3" />
-      <text x="146" y={Y(bottom * 0.6)} font-size="10" fill="#3f4f68">э/к 146 мм</text>
-      <line x1="110" y1={Y(0)} x2="110" y2={Y(prod ? pump : pt - 15)} stroke="#1f5fd1" stroke-width="5" />
-      <text x="146" y={Y(prod ? pump * 0.3 : 150)} font-size="10" fill="#1f5fd1">НКТ 73 мм</text>
-      {prod ? <><rect x="101" y={Y(pump) - 2} width="18" height="26" rx="3" fill="#1f5fd1" /><text x="146" y={Y(pump) + 14} font-size="10" fill="#1f5fd1">{p.equip.model} · {pump} м</text></>
-        : <><rect x="92" y={Y(pt - 15) - 4} width="36" height="8" fill="#e7a01b" /><text x="146" y={Y(pt - 15) + 3} font-size="10" fill="#b0700a">пакер · {pt - 15} м</text></>}
+      <rect x="70" y={Y(0)} width="80" height={Y(50) - Y(0)} fill="none" stroke="var(--mu)" stroke-width="3" />
+      <text x="156" y={Y(30)} font-size="10" fill="var(--mu)">кондуктор 245 мм · 50 м</text>
+      <line x1="86" y1={Y(0)} x2="86" y2={Y(bottom)} stroke="var(--ink2)" stroke-width="3" />
+      <line x1="134" y1={Y(0)} x2="134" y2={Y(bottom)} stroke="var(--ink2)" stroke-width="3" />
+      <text x="146" y={Y(bottom * 0.6)} font-size="10" fill="var(--ink2)">э/к 146 мм</text>
+      <line x1="110" y1={Y(0)} x2="110" y2={Y(prod ? pump : pt - 15)} stroke="var(--accent)" stroke-width="5" />
+      <text x="146" y={Y(prod ? pump * 0.3 : 150)} font-size="10" fill="var(--accent)">НКТ 73 мм</text>
+      {prod ? <><rect x="101" y={Y(pump) - 2} width="18" height="26" rx="3" fill="var(--accent)" /><text x="146" y={Y(pump) + 14} font-size="10" fill="var(--accent)">{p.equip.model} · {pump} м</text></>
+        : <><rect x="92" y={Y(pt - 15) - 4} width="36" height="8" fill="var(--abai-ui-warning)" /><text x="146" y={Y(pt - 15) + 3} font-size="10" fill="var(--warn)">пакер · {pt - 15} м</text></>}
       <rect x="88" y={Y(pt)} width="44" height={Math.max(6, Y(pb) - Y(pt))} fill="#e3612b" opacity=".35" />
       {[0, 1, 2, 3].map((i) => <><line x1="78" y1={Y(pt) + 2 + i * 3} x2="88" y2={Y(pt) + 2 + i * 3} stroke="#e3612b" stroke-width="2" /><line x1="132" y1={Y(pt) + 2 + i * 3} x2="142" y2={Y(pt) + 2 + i * 3} stroke="#e3612b" stroke-width="2" /></>)}
-      <text x="146" y={Y(pt) + 8} font-size="10" fill="#c9363c">перфорация {p.perf}</text>
-      <line x1="80" y1={Y(bottom)} x2="140" y2={Y(bottom)} stroke="#3f4f68" stroke-width="3" />
-      <text x="146" y={Y(bottom) + 4} font-size="10" fill="#3f4f68">забой {bottom} м</text>
+      <text x="146" y={Y(pt) + 8} font-size="10" fill="var(--bad)">перфорация {p.perf}</text>
+      <line x1="80" y1={Y(bottom)} x2="140" y2={Y(bottom)} stroke="var(--ink2)" stroke-width="3" />
+      <text x="146" y={Y(bottom) + 4} font-size="10" fill="var(--ink2)">забой {bottom} м</text>
     </svg>
   );
 }
@@ -281,7 +281,7 @@ export function BlockEnergy({ s }) {
               <TableCell className="r">{x.c.prods.length}</TableCell>
               <TableCell className="r">{x.off}</TableCell>
               <TableCell className="r b">{x.q}</TableCell>
-              <TableCell className="r b" style={{ color: x.comp < 90 || x.comp > 120 ? '#c9363c' : '#128458' }}>{x.comp ? x.comp + '%' : '—'}</TableCell>
+              <TableCell className="r b" style={{ color: x.comp < 90 || x.comp > 120 ? 'var(--bad)' : 'var(--ok)' }}>{x.comp ? x.comp + '%' : '—'}</TableCell>
               <TableCell className="r">{fmtNum(x.P, 1)}</TableCell>
               <TableCell><Badge tone={fin ? 'ok' : x.comp < 90 || x.comp > 120 || !x.comp ? 'bad' : 'ok'}>{fin ? 'в норме' : !x.comp ? 'скважина в простое' : x.comp < 90 ? 'недокомпенсация' : 'перекомпенсация'}</Badge></TableCell>
             </TableRow>
@@ -311,7 +311,7 @@ export function BlockMeasures({ s }) {
       <Card title="Мероприятия по ППД" sub="ABAI УЗ 2.0 · модуль Optimize" pad0>
         <Table size="small" className="tbl">
           <TableHead><TableRow><TableCell sx={{ pl: 2.5 }}>Скважина</TableCell><TableCell>Мероприятие</TableCell><TableCell className="r">Закачка, м³/сут</TableCell><TableCell className="r">Δ нефть, т/сут</TableCell><TableCell>Статус</TableCell></TableRow></TableHead>
-          <TableBody>{P4.cells.map((c) => { const [l, t] = st(c); return <TableRow><TableCell sx={{ pl: 2.5 }} className="b">нагн. скв. {WELL[c.inj].num}</TableCell><TableCell>{c.measure}</TableCell><TableCell className="r">{c.from} → <b>{c.to}</b></TableCell><TableCell className="r" style={{ color: '#128458' }}>+{fmtNum(c.dQo, 1)}</TableCell><TableCell><Badge tone={t}>{l}</Badge></TableCell></TableRow>; })}</TableBody>
+          <TableBody>{P4.cells.map((c) => { const [l, t] = st(c); return <TableRow><TableCell sx={{ pl: 2.5 }} className="b">нагн. скв. {WELL[c.inj].num}</TableCell><TableCell>{c.measure}</TableCell><TableCell className="r">{c.from} → <b>{c.to}</b></TableCell><TableCell className="r" style={{ color: 'var(--ok)' }}>+{fmtNum(c.dQo, 1)}</TableCell><TableCell><Badge tone={t}>{l}</Badge></TableCell></TableRow>; })}</TableBody>
         </Table>
       </Card>
     </>

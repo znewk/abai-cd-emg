@@ -76,7 +76,7 @@ export function Tasks() {
           <div class="list">
             {done.map(({ run, h, node }) => (
               <a class="li" href={`#/run/${run.id}`}>
-                <span class="ticon" style={{ background: '#e2f4ec', color: '#128458' }}><Icon n="check" /></span>
+                <span class="ticon" style={{ background: 'var(--ok-soft)', color: 'var(--ok)' }}><Icon n="check" /></span>
                 <div class="grow"><div class="t">{node.title}</div><div class="s">{run.title} · выполнено {fmtWhen(h.t, s.clock)}{h.decision ? ` · решение: ${h.decision}` : ''}</div></div>
               </a>
             ))}

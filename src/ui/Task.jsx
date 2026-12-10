@@ -101,8 +101,8 @@ export function StatusTrail({ run, s, limit = 8, journalOnly = false }) {
         {shown.map((x) => {
           const auto = isAuto(x.n) || x.n.role === 'ext';
           return (
-            <div class="row" style={{ alignItems: 'flex-start', padding: '5px 0', borderTop: '1px solid #eef2f7' }}>
-              <Icon n={auto ? 'gear' : 'check'} s={14} c={auto ? '#6a7990' : '#128458'} style={{ marginTop: 2 }} />
+            <div class="row" style={{ alignItems: 'flex-start', padding: '5px 0', borderTop: '1px solid var(--line2)' }}>
+              <Icon n={auto ? 'gear' : 'check'} s={14} c={auto ? 'var(--mu)' : 'var(--ok)'} style={{ marginTop: 2 }} />
               <div class="grow">
                 <div class="small">{titleFor(x.r, x.n, s)}</div>
                 <div class="xs mu">{auto ? 'Система' : ROLES[x.h.by || x.n.role]?.name} · {fmtWhen(x.h.t, s.clock)}</div>
@@ -209,7 +209,7 @@ export function Task({ runId, nodeId }) {
       </div>
       <div class="tp">
         <div class="card">
-          {f.lead && <div class="fblock" style={{ background: '#f8fafe', borderRadius: '12px 12px 0 0' }}><p style={{ fontSize: 15, color: '#3f4f68' }}>{f.lead}</p></div>}
+          {f.lead && <div class="fblock" style={{ background: 'var(--surface)', borderRadius: '12px 12px 0 0' }}><p style={{ fontSize: 15, color: 'var(--ink2)' }}>{f.lead}</p></div>}
           {f.blocks.map((b) => {
             let body = b.body;
             if (typeof body === 'function') body = body(set, vals);

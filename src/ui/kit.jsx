@@ -1,5 +1,6 @@
+import { useState } from 'preact/hooks';
 // Базовые компоненты интерфейса на MUI
-import { Paper, Box, Typography, Chip, Button, Avatar as MAvatar, ToggleButton, ToggleButtonGroup, LinearProgress, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import { Icon } from './icons.jsx';
 import { roleOf, AI_STATUS, sysLabel, SYSTEMS } from '../data/catalog.js';
 import { href } from '../router.js';
@@ -11,70 +12,127 @@ export const isSpr = () => refMode.value;
 
 export function Card({ title, sub, right, children, class: cls = '', pad0, style, id }) {
   return (
-    <Paper component="section" variant="outlined" className={`card ${pad0 ? 'pad0' : ''} ${cls}`} style={style} id={id}>
+    <section class={`card ${pad0 ? 'pad0' : ''} ${cls}`} style={style} id={id}>
       {(title || right) && (
         <div class="hd">
           <div class="grow">
-            {title && <Typography component="h3" variant="h6" sx={{ fontSize: 16, fontWeight: 650 }}>{title}</Typography>}
-            {sub && <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{sub}</Typography>}
+            {title && <h3>{title}</h3>}
+            {sub && <div class="sub">{sub}</div>}
           </div>
           {right}
         </div>
       )}
       <div class="bd">{children}</div>
-    </Paper>
+    </section>
   );
 }
 
-// tone: ok / warn / bad / info / ai / muted / line
-const TONE = { ok: 'success', warn: 'warning', bad: 'error', info: 'primary', ai: 'secondary', muted: 'default', line: 'default', '': 'default' };
-export const Badge = ({ tone = '', children, title }) => (
-  <Chip size="small" title={title} label={children} color={TONE[tone] || 'default'} variant={tone === 'line' || tone === 'muted' || tone === '' ? 'outlined' : 'filled'}
-    sx={{ fontWeight: 600, height: 22, fontSize: 12, ...(tone && tone !== 'line' && tone !== 'muted' && tone !== '' ? { bgcolor: `${TONE[tone]}.soft`, color: `${TONE[tone]}.dark` } : {}) }} />
+// AbaiTag: tone ok / warn / bad / info / ai / teal / muted / line
+const TAG = { ok: 'success', warn: 'warning', bad: 'danger', info: 'primary', ai: 'purple', teal: 'teal', muted: 'neutral', line: 'outline', '': 'neutral' };
+export const Badge = ({ tone = '', children, title, dot }) => (
+  <span class={`abai-tag abai-tag--${TAG[tone] || 'neutral'}`} title={title}>{dot && <span class="abai-tag__dot" />}{children}</span>
 );
 
-export function Btn({ kind = '', size = '', icon, children, onClick, href: h, disabled, title, style }) {
-  const variant = kind === 'primary' ? 'contained' : kind === 'ghost' ? 'text' : kind === 'soft' ? 'soft' : 'outlined';
-  const props = {
-    variant: variant === 'soft' ? 'contained' : variant, color: kind === 'danger' ? 'error' : 'primary', disableElevation: variant === 'soft',
-    size: size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'medium', startIcon: icon ? <Icon n={icon} s={16} /> : undefined,
-    onClick, disabled, title, style,
-    sx: { whiteSpace: 'nowrap', ...(variant === 'soft' ? { bgcolor: 'primary.soft', color: 'primary.dark', '&:hover': { bgcolor: '#dbe7fc' } } : {}), ...(variant === 'outlined' ? { borderColor: 'divider', color: 'text.primary', bgcolor: '#fff' } : {}) },
-  };
-  return h ? <Button component="a" href={h} {...props}>{children}</Button> : <Button {...props}>{children}</Button>;
+// AbaiButton: kind primary / soft / ghost / danger / success / warn / teal / ai
+const BTN = { primary: 'primary', soft: 'primary', ghost: 'text', danger: 'danger', success: 'success', ok: 'success', warn: 'warning', teal: 'teal', ai: 'purple', '': 'neutral' };
+export function Btn({ kind = '', size = '', icon, children, onClick, href: h, disabled, title, style, active, block, class: cls = '' }) {
+  const c = `abai-button abai-button--${BTN[kind] || 'neutral'} abai-button--${size === 'sm' ? 'small' : size === 'lg' ? 'large' : 'default'}${active ? ' abai-button--active' : ''}${block ? ' abai-button--block' : ''}${children == null || children === false ? ' abai-button--icon-only' : ''} ${cls}`;
+  const ic = icon ? <Icon n={icon} s={size === 'sm' ? 12 : 14} /> : null;
+  return h
+    ? <a class={c} href={h} title={title} style={style} onClick={onClick}>{ic}{children}</a>
+    : <button type="button" class={c} onClick={onClick} disabled={disabled} title={title} style={style}>{ic}{children}</button>;
 }
 
 export function Avatar({ role, s = 34 }) {
   const r = roleOf(role);
-  return <MAvatar variant="rounded" sx={{ width: s, height: s, bgcolor: r.color, fontSize: s * 0.36, fontWeight: 700, borderRadius: `${s * 0.3}px` }}>{r.ini || 'ВН'}</MAvatar>;
+  return <span class="av" style={{ width: s, height: s, background: r.color, fontSize: s * 0.36, borderRadius: Math.round(s * 0.26) }}>{r.ini || 'ВН'}</span>;
 }
 
 export function RoleTag({ role }) {
   const r = roleOf(role);
-  return <Chip size="small" variant="outlined" label={r.name} icon={<Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: r.color, ml: '8px !important' }} />} sx={{ fontWeight: 600 }} />;
+  return <span class="abai-tag abai-tag--outline"><span class="abai-tag__dot" style={{ background: r.color }} />{r.name}</span>;
 }
+
+// AbaiKpiCard: подпись, значение с единицей, мета-строка (дельта, полоса, описание)
+const KV = { bad: 'danger', ok: 'success', warn: 'warning', info: 'primary', ai: 'purple', teal: 'teal' };
+const KD = { bad: 'negative', ok: 'positive', warn: 'warning' };
+export function AKpi({ v, u, l, chip, bar, barColor, ft, tone, onClick, href: h, icon, size, sel }) {
+  const variant = KV[tone] || 'neutral';
+  const cls = `abai-kpi-card abai-kpi-card--${variant} abai-kpi-card--${size || 'default'} abai-kpi-card--delta-${KD[chip?.tone] || 'neutral'}${onClick || h ? ' abai-kpi-card--click' : ''}${sel ? ' abai-kpi-card--sel' : ''}`;
+  const body = (
+    <>
+      <div class="abai-kpi-card__header">
+        {icon && <span class="abai-kpi-card__icon"><Icon n={icon} s={14} /></span>}
+        <div class="abai-kpi-card__label" title={typeof l === 'string' ? l : undefined}>{l}</div>
+      </div>
+      <div class="abai-kpi-card__value-row"><span class="abai-kpi-card__value">{v}</span>{u && <span class="abai-kpi-card__unit">{u}</span>}</div>
+      {(chip || bar != null || ft) && (
+        <div class="abai-kpi-card__meta">
+          {chip && <span class="abai-kpi-card__delta">{chip.t}</span>}
+          {bar != null && <span class="abai-kpi-card__bar"><i style={{ width: `${Math.max(2, Math.min(100, bar * 100))}%`, background: barColor }} /></span>}
+          {ft && <span class="abai-kpi-card__description" style={{ flex: bar == null ? 1 : 'none', maxWidth: bar == null ? undefined : '55%' }} title={typeof ft === 'string' ? ft : undefined}>{ft}</span>}
+        </div>
+      )}
+    </>
+  );
+  return h ? <a class={cls} href={'#' + h}>{body}</a> : <article class={cls} onClick={onClick}>{body}</article>;
+}
+export const KStrip = ({ children, n }) => <div class="kstrip" style={{ gridTemplateColumns: `repeat(${n || children.length}, minmax(0,1fr))` }}>{children}</div>;
 
 export function Kpi({ label, value, unit, foot, tone = '', children, href: h, go: goLabel }) {
-  const body = (
-    <Paper variant="outlined" className="card kpi" sx={h ? { transition: 'box-shadow .15s', '&:hover': { boxShadow: 3, borderColor: '#bcd0ef' } } : undefined}>
-      <div class="l">{label}</div>
-      <div class="v num">{value}{unit && <small>{unit}</small>}</div>
-      {foot && <div class={`f ${tone}`}>{foot}</div>}
-      {h && goLabel && <div class="go">{goLabel} →</div>}
-      {children}
-    </Paper>
-  );
-  return h ? <a class="kpi-link" href={'#' + h}>{body}</a> : body;
+  return <AKpi v={value} u={unit} l={label} ft={foot} tone={tone} chip={tone ? { t: tone === 'bad' ? '▼' : tone === 'ok' ? '▲' : '●', tone } : null} href={h} />;
 }
 
-// Сегментный переключатель
-export function Tabs({ items, value, onChange, size = 'small' }) {
+// AbaiDropdown: триггер «подпись: значение» и выпадающее меню
+export function FilterPill({ icon = 'layers', label, value, items, onChange }) {
+  const [open, setOpen] = useState(false);
+  const cur = items ? items.find((x) => x[0] === value) : null;
   return (
-    <ToggleButtonGroup exclusive size={size} value={value} onChange={(e, v) => v != null && onChange(v)} className="mtabs">
-      {items.map(([k, label]) => <ToggleButton value={k}>{label}</ToggleButton>)}
-    </ToggleButtonGroup>
+    <div class={`abai-dropdown fpill ${open ? 'abai-dropdown--open' : ''}`} onBlur={() => setTimeout(() => setOpen(false), 150)}>
+      <button type="button" class="abai-dropdown__trigger" onClick={() => items && setOpen(!open)} style={{ cursor: items ? 'pointer' : 'default' }}>
+        <span class="abai-dropdown__trigger-icon"><Icon n={icon} s={13} /></span>
+        {label && <span class="abai-dropdown__trigger-label">{label}</span>}
+        <span class="abai-dropdown__trigger-value">{cur ? cur[1] : value}</span>
+        {items && <span class="abai-dropdown__chevron">▼</span>}
+      </button>
+      {open && <div class="abai-dropdown__popper">{items.map(([k, l]) => <button type="button" class={`abai-dropdown__item ${k === value ? 'abai-dropdown__item--active' : ''}`} onClick={(e) => { e.stopPropagation(); onChange(k); setOpen(false); }}>{l}</button>)}</div>}
+    </div>
   );
 }
+
+// AbaiSegmentedControl
+export function Tabs({ items, value, onChange, size = 'small', full }) {
+  return (
+    <div class={`abai-segmented-control abai-segmented-control--${size === 'small' ? 'default' : size}${full ? ' abai-segmented-control--full-width' : ''}`} role="radiogroup">
+      {items.map(([k, label]) => <button type="button" role="radio" aria-checked={k === value} class={`abai-segmented-control__option ${k === value ? 'abai-segmented-control__option--active' : ''}`} onClick={() => onChange(k)}>{label}</button>)}
+    </div>
+  );
+}
+
+// AbaiTabs: линейные вкладки с индикатором
+export function LineTabs({ items, value, onChange, dense }) {
+  return (
+    <div class={`abai-tabs ${dense ? 'abai-tabs--dense' : ''}`} role="tablist">
+      {items.map(([k, label, badge]) => <button type="button" role="tab" class={`abai-tabs__item ${k === value ? 'abai-tabs__item--active' : ''}`} onClick={() => onChange(k)}>{label}{badge != null && <span class="abai-tag abai-tag--warning">{badge}</span>}</button>)}
+    </div>
+  );
+}
+
+// AbaiToggle
+export const Toggle = ({ on, onChange, label, title }) => (
+  <label class={`abai-toggle ${on ? 'abai-toggle--on' : ''}`} title={title} onClick={(e) => { e.preventDefault(); onChange(!on); }}>
+    <span class="abai-toggle__track" />{label && <span>{label}</span>}
+  </label>
+);
+
+// AbaiAlert
+const AL = { ok: 'success', warn: 'warning', bad: 'danger', info: 'primary', '': 'primary' };
+export const Alert = ({ tone = 'info', title, children, icon = 'i' }) => (
+  <div class={`abai-alert abai-alert--${AL[tone] || 'primary'}`}>
+    <span class="abai-alert__icon">{icon}</span>
+    <div class="grow">{title && <p class="abai-alert__title">{title}</p>}{children && <div class="abai-alert__description">{children}</div>}</div>
+  </div>
+);
 
 const USER_AI = { prod: 'ИИ · в эксплуатации', test: 'ИИ · опытная эксплуатация', cfg: 'ИИ · настраивается для ЭМГ' };
 export function AiBadge({ a, full }) {
@@ -88,15 +146,14 @@ export function SysChip({ id }) {
   const s = SYSTEMS[id];
   if (!s) return null;
   const abai = s.group === 'abai' || s.group === 'data';
-  return <Chip size="small" title={s.desc || ''} label={sysLabel(id)} variant={abai ? 'filled' : 'outlined'} icon={<Icon n={abai ? (s.group === 'data' ? 'data' : 'layers') : s.group === 'field' ? 'pump' : 'ext'} s={14} />}
-    sx={{ fontWeight: 550, ...(abai ? { bgcolor: 'primary.soft', color: 'primary.dark', '& svg': { color: 'primary.main' } } : {}) }} />;
+  return <span class={`abai-tag ${abai ? 'abai-tag--primary' : 'abai-tag--outline'}`} title={s.desc || ''}><Icon n={abai ? (s.group === 'data' ? 'data' : 'layers') : s.group === 'field' ? 'pump' : 'ext'} s={12} />{sysLabel(id)}</span>;
 }
 
-export const DocChip = ({ name }) => <Chip size="small" variant="outlined" label={name} icon={<Icon n="doc" s={14} />} sx={{ fontWeight: 550, bgcolor: '#fff' }} />;
+export const DocChip = ({ name }) => <span class="abai-tag abai-tag--outline"><Icon n="doc" s={12} />{name}</span>;
 
-export function Empty({ children }) { return <Typography className="empty" variant="body2" color="text.secondary">{children}</Typography>; }
+export function Empty({ children }) { return <div class="abai-empty-state empty">{children}</div>; }
 
-export function Progress({ v }) { return <LinearProgress variant="determinate" value={Math.round(v * 100)} sx={{ height: 8, borderRadius: 99 }} />; }
+export function Progress({ v }) { return <div class="progress"><i style={{ width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%` }} /></div>; }
 
 export const Link = ({ to, children, class: c, style }) => {
   if (c && /\bbtn\b/.test(c)) {

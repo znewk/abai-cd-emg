@@ -124,7 +124,7 @@ export function WellsGrid({ ids = null, onPick, selected, initial = 'att', type:
           pageSizeOptions={[25, 50, 100]} initialState={{ sorting: { sortModel: [{ field: 'stOrder', sort: 'asc' }] }, pagination: { paginationModel: { pageSize: 25 } } }}
           getRowClassName={(p) => (p.id === selected ? 'row-sel' : '')}
           onRowClick={(p) => (onPick ? onPick(p.id) : go('/object/' + p.id))}
-          sx={{ borderTop: '1px solid #e1e7f0', borderRadius: 0, '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center' }, '& .row-sel': { bgcolor: '#eef4ff' } }} />
+          sx={{ borderTop: '1px solid var(--line)', borderRadius: 0, '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center' }, '& .row-sel': { bgcolor: 'var(--accent-soft)' } }} />
       </Box>
     </Mui>
   );
@@ -172,7 +172,7 @@ export function BlocksGrid({ onPick, selected }) {
     <DataGrid {...gridProps} density="standard" rowHeight={58} columnHeaderHeight={52} hideFooter rows={rows} columns={cols}
       getRowClassName={(p) => (p.id === selected ? 'row-sel' : '')}
       onRowClick={(p) => (onPick ? onPick(p.id) : go(p.id === 'blk3' ? '/object/blk3' : `/field?sel=${p.id}`))}
-      sx={{ ...gridProps.sx, '& .row-sel': { bgcolor: '#eef4ff' } }} />
+      sx={{ ...gridProps.sx, '& .row-sel': { bgcolor: 'var(--accent-soft)' } }} />
   );
 }
 
@@ -213,7 +213,7 @@ export function NodesGrid({ onPick, selected }) {
     <DataGrid {...gridProps} rows={rows} columns={cols} initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
       getRowClassName={(p) => (p.id === selected ? 'row-sel' : '')}
       onRowClick={(p) => (onPick ? onPick(p.id) : go(`/field?sel=${p.id}`))}
-      sx={{ ...gridProps.sx, '& .row-sel': { bgcolor: '#eef4ff' } }} />
+      sx={{ ...gridProps.sx, '& .row-sel': { bgcolor: 'var(--accent-soft)' } }} />
   );
 }
 
@@ -257,7 +257,7 @@ export function ObjectsRegistry() {
         <div class="ph">
           <div class="grow"><h1>{r === 'contractor' ? 'Мои объекты' : 'Объекты актива'}</h1><div class="lead">{FIELD.name} · {FIELD.ngdu}</div></div>
         </div>
-        <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}>
           {items.map(([v, l]) => <Tab value={v} label={l} />)}
         </Tabs>
         {tab === 'wells' && <Wells ids={ids} />}

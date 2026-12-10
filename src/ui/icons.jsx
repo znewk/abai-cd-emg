@@ -47,7 +47,7 @@ export function Logo({ s = 34 }) {
   return (
     <svg width={s} height={s} viewBox="0 0 40 40" aria-hidden="true">
       <defs>
-        <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b9cff" /><stop offset="1" stop-color="#1f5fd1" /></linearGradient>
+        <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b9cff" /><stop offset="1" stop-color="var(--accent)" /></linearGradient>
       </defs>
       <rect width="40" height="40" rx="10" fill="#fff" />
       <path d="M20 6 32 13v14l-12 7-12-7V13z" fill="none" stroke="url(#lg1)" stroke-width="3" stroke-linejoin="round" />

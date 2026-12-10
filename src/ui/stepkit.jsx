@@ -23,14 +23,14 @@ const LINKS = C.reduce((a, c) => a + c.prods.length, 0);
 
 // ---------- Модули, которые выполняют шаги ----------
 const ENG = {
-  uz: { t: 'ABAI УЗ 2.0', c: '#1f5fd1', bg: '#e9f0fd' },
-  opt: { t: 'Optimize · оптимизация закачки', c: '#0f7a8a', bg: '#e1f4f6' },
-  ai: { t: 'ИИ', c: '#6544c7', bg: '#f0ebfc' },
-  bd: { t: 'ABAI БД 2.0', c: '#3f4f68', bg: '#eef2f7' },
-  plast: { t: 'ЦД пласта', c: '#1f5fd1', bg: '#e9f0fd' },
-  pdim: { t: 'ABAI ЦД добычи', c: '#128458', bg: '#e2f4ec' },
-  tkrs: { t: 'ABAI Цифровой мониторинг ТКРС', c: '#b0700a', bg: '#fdf2dd' },
-  ext: { t: '', c: '#3f4f68', bg: '#f1f4f9' },
+  uz: { t: 'ABAI УЗ 2.0', c: 'var(--accent)', bg: 'var(--accent-soft)' },
+  opt: { t: 'Optimize · оптимизация закачки', c: 'var(--abai-ui-teal)', bg: 'var(--teal-soft)' },
+  ai: { t: 'ИИ', c: 'var(--ai)', bg: 'var(--ai-soft)' },
+  bd: { t: 'ABAI БД 2.0', c: 'var(--ink2)', bg: 'var(--line2)' },
+  plast: { t: 'ЦД пласта', c: 'var(--accent)', bg: 'var(--accent-soft)' },
+  pdim: { t: 'ABAI ЦД добычи', c: 'var(--ok)', bg: 'var(--ok-soft)' },
+  tkrs: { t: 'ABAI Цифровой мониторинг ТКРС', c: 'var(--warn)', bg: 'var(--warn-soft)' },
+  ext: { t: '', c: 'var(--ink2)', bg: 'var(--bg)' },
 };
 export const EngChip = ({ k, t }) => {
   const e = ENG[k] || ENG.ext;
@@ -233,16 +233,16 @@ const histOf = (runs, proc, code) => runOf(runs, proc)?.hist.find((h) => h.code 
 
 // ---------- Документ ----------
 const fileExt = (name) => (/реестр|перечень|график|данные|бригадо/i.test(name) ? 'xlsx' : /карт/i.test(name) ? 'zip' : 'pdf');
-const EXT_C = { xlsx: '#128458', pdf: '#c9363c', zip: '#6544c7', docx: '#1f5fd1', png: '#b0700a' };
+const EXT_C = { xlsx: 'var(--ok)', pdf: 'var(--bad)', zip: 'var(--ai)', docx: 'var(--accent)', png: 'var(--warn)' };
 export function FileChip({ name, ext, onClick, state, auto, by }) {
   const e = ext || fileExt(name);
   return (
-    <Box onClick={onClick} sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.25, py: 0.75, border: '1px solid #e1e7f0', borderRadius: '9px', bgcolor: '#fff', cursor: onClick ? 'pointer' : 'default', maxWidth: '100%', '&:hover': onClick ? { borderColor: '#bcd0ef', bgcolor: '#f7f9fd' } : {} }}>
-      <Box sx={{ fontSize: 10, fontWeight: 800, color: '#fff', bgcolor: EXT_C[e] || '#6a7990', borderRadius: '4px', px: 0.6, py: 0.2, textTransform: 'uppercase', flexShrink: 0 }}>{e}</Box>
+    <Box onClick={onClick} sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1.25, py: 0.75, border: '1px solid var(--line)', borderRadius: '9px', bgcolor: 'var(--card)', cursor: onClick ? 'pointer' : 'default', maxWidth: '100%', '&:hover': onClick ? { borderColor: 'var(--line3)', bgcolor: 'var(--hover)' } : {} }}>
+      <Box sx={{ fontSize: 10, fontWeight: 800, color: '#fff', bgcolor: EXT_C[e] || 'var(--mu)', borderRadius: '4px', px: 0.6, py: 0.2, textTransform: 'uppercase', flexShrink: 0 }}>{e}</Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontSize: 13, fontWeight: 550, lineHeight: 1.3 }}>{name}</Typography>
         {(auto || by || state) && <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.2 }}>
-          {auto && <Icon n="gear" s={11} c="#6a7990" />}
+          {auto && <Icon n="gear" s={11} c="var(--mu)" />}
           <Typography sx={{ fontSize: 11.5, color: 'text.secondary', lineHeight: 1.2 }}>{[auto ? 'сформирован системой' : null, by, state].filter(Boolean).join(' · ')}</Typography>
         </Stack>}
       </Box>
@@ -294,9 +294,9 @@ export function DocDialog({ doc, onClose }) {
 function SysItem({ it, s, onDoc, collapsed }) {
   const [open, setOpen] = useState(!collapsed);
   return (
-    <Box sx={{ border: '1px solid #e1e7f0', borderRadius: '11px', bgcolor: '#fbfcfe', overflow: 'hidden' }}>
+    <Box sx={{ border: '1px solid var(--line)', borderRadius: '11px', bgcolor: 'var(--surface)', overflow: 'hidden' }}>
       <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ px: 1.75, py: 1.25, cursor: 'pointer' }} onClick={() => setOpen(!open)}>
-        <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: '#eef2f7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: '#3f4f68' }}><Icon n="gear" s={15} /></Box>
+        <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: 'var(--line2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--ink2)' }}><Icon n="gear" s={15} /></Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontSize: 14, fontWeight: 650 }}>{it.t}</Typography>
           <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 0.5 }}>
@@ -304,15 +304,15 @@ function SysItem({ it, s, onDoc, collapsed }) {
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{it.time ? `выполнено ${fmtWhen(it.time, s.clock)}` : 'выполнено системой'}</Typography>
           </Stack>
         </Box>
-        <Icon n={open ? 'chevd' : 'chev'} s={16} c="#94a1b4" />
+        <Icon n={open ? 'chevd' : 'chev'} s={16} c="var(--mu2)" />
       </Stack>
       {open && (
         <Box sx={{ px: 1.75, pb: 1.5, pl: '58px' }}>
-          <Typography sx={{ fontSize: 13.5, color: '#3f4f68', mb: it.facts ? 1.25 : 0 }}>{it.did}</Typography>
+          <Typography sx={{ fontSize: 13.5, color: 'var(--ink2)', mb: it.facts ? 1.25 : 0 }}>{it.did}</Typography>
           {it.facts && <Facts items={it.facts} />}
           {it.ai.map((x) => (
-            <Box sx={{ mt: 1.25, p: 1.25, border: '1px solid #e3dbf7', bgcolor: '#faf8ff', borderRadius: '10px' }}>
-              <Stack direction="row" spacing={1} alignItems="center"><Icon n="ai" s={15} c="#6544c7" /><Typography sx={{ fontSize: 13.5, fontWeight: 650, color: '#5236a6', flex: 1 }}>{x.out.head}</Typography><AiBadge a={x.a} /></Stack>
+            <Box sx={{ mt: 1.25, p: 1.25, border: '1px solid var(--ai-line)', bgcolor: 'var(--ai-soft2)', borderRadius: '10px' }}>
+              <Stack direction="row" spacing={1} alignItems="center"><Icon n="ai" s={15} c="var(--ai)" /><Typography sx={{ fontSize: 13.5, fontWeight: 650, color: 'var(--ai-ink)', flex: 1 }}>{x.out.head}</Typography><AiBadge a={x.a} /></Stack>
               <Box sx={{ mt: 1 }}><Facts items={x.out.facts} /></Box>
               {x.out.note && <Typography sx={{ fontSize: 13, mt: 1 }}>{x.out.note}</Typography>}
             </Box>
@@ -418,7 +418,7 @@ export function StepDocs({ wid, act, s, note, setNote }) {
             return f ? (
               <Stack direction="row" spacing={0.5} alignItems="center" sx={{ width: '100%', '& > :first-child': { flex: 1, minWidth: 0 } }}><FileChip name={f.name} ext={(f.name.split('.').pop() || 'pdf').toLowerCase().slice(0, 4)} by={`${u.n} · ${f.size}`} onClick={() => setDoc({ ...f, user: true, file: f.name, step: act.title, author: ROLES[f.role]?.name })} /><Button size="small" sx={{ minWidth: 0, px: 1, color: 'text.secondary' }} onClick={() => del(f)} title="Удалить">✕</Button></Stack>
             ) : (
-              <Box sx={{ width: '100%', border: `1px dashed ${u.req ? '#e7a01b' : '#c3cede'}`, borderRadius: '9px', px: 1.25, py: 1, bgcolor: u.req ? '#fffaf0' : 'transparent' }} className={u.req ? 'req-missing' : ''}>
+              <Box sx={{ width: '100%', border: `1px dashed ${u.req ? 'var(--abai-ui-warning)' : 'var(--line3)'}`, borderRadius: '9px', px: 1.25, py: 1, bgcolor: u.req ? 'var(--warn-soft)' : 'transparent' }} className={u.req ? 'req-missing' : ''}>
                 <Typography sx={{ fontSize: 13, fontWeight: 550 }}>{u.n}</Typography>
                 {slot === u.n && <LinearProgress sx={{ mt: 0.75, height: 4, borderRadius: 9 }} />}
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
@@ -445,7 +445,7 @@ export function AfterStep({ wid, aid }) {
   if (!f?.after) return null;
   const a = f.after;
   return (
-    <div class="fblock" style={{ background: '#fafbfe' }}>
+    <div class="fblock" style={{ background: 'var(--surface)' }}>
       <h4><Icon n="arrow" s={15} />После вашего действия</h4>
       <Stack direction="row" spacing={1.25} alignItems="flex-start">
         <Box sx={{ flex: 1 }}>
@@ -485,7 +485,7 @@ export function ProcessFiles({ s, wid, proc }) {
           <TableRow className="click" onClick={() => setDoc(d)}>
             <TableCell sx={{ maxWidth: 340 }}><FileChip name={d.file || d.name} auto={d.auto} by={d.user ? (d.slot || 'загружен пользователем') : null} ext={d.user ? (d.name.split('.').pop() || 'pdf').toLowerCase().slice(0, 4) : undefined} /></TableCell>
             <TableCell sx={{ fontSize: 13 }}>{d.step}</TableCell>
-            <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>{d.auto ? <Stack direction="row" spacing={0.5} alignItems="center" sx={{ width: '100%', '& > :first-child': { flex: 1, minWidth: 0 } }}><Icon n="gear" s={13} c="#6a7990" /><span>Система</span></Stack> : d.author}{d.src && <div class="xs mu">{d.src}</div>}</TableCell>
+            <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>{d.auto ? <Stack direction="row" spacing={0.5} alignItems="center" sx={{ width: '100%', '& > :first-child': { flex: 1, minWidth: 0 } }}><Icon n="gear" s={13} c="var(--mu)" /><span>Система</span></Stack> : d.author}{d.src && <div class="xs mu">{d.src}</div>}</TableCell>
             <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fmtWhen(d.t, s.clock)}</TableCell>
           </TableRow>
         ))}</TableBody>
@@ -521,16 +521,16 @@ export function Chronology({ s, wid, proc }) {
         return (
           <>
             {head && <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '.05em', mt: 1.5, mb: 0.5 }}>{head}</Typography>}
-            <Stack direction="row" spacing={1.5} sx={{ py: 1, borderTop: '1px solid #f0f3f8' }}>
+            <Stack direction="row" spacing={1.5} sx={{ py: 1, borderTop: '1px solid var(--line2)' }}>
               <Typography className="num" sx={{ fontSize: 12.5, color: 'text.secondary', width: 42, flexShrink: 0, pt: 0.5 }}>{new Date(e.t).toTimeString().slice(0, 5)}</Typography>
-              {e.sys ? <Box sx={{ width: 26, height: 26, borderRadius: '8px', bgcolor: '#eef2f7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: '#3f4f68' }}><Icon n="gear" s={14} /></Box> : <Avatar role={e.role} s={26} />}
+              {e.sys ? <Box sx={{ width: 26, height: 26, borderRadius: '8px', bgcolor: 'var(--line2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--ink2)' }}><Icon n="gear" s={14} /></Box> : <Avatar role={e.role} s={26} />}
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>{e.title}</Typography>
                 <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 0.25 }}>
                   <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{e.sys ? 'Система' : ROLES[e.role]?.name}{e.sub ? ` · ${e.sub}` : ''}</Typography>
                   {e.eng.map(([k, t]) => <EngChip k={k} t={t} />)}
                 </Stack>
-                {e.note && <Typography sx={{ fontSize: 13, mt: 0.5, px: 1.25, py: 0.75, bgcolor: '#f7f9fd', borderRadius: '8px', color: '#3f4f68' }}>«{e.note}»</Typography>}
+                {e.note && <Typography sx={{ fontSize: 13, mt: 0.5, px: 1.25, py: 0.75, bgcolor: 'var(--hover)', borderRadius: '8px', color: 'var(--ink2)' }}>«{e.note}»</Typography>}
                 {(e.docs?.length > 0 || e.file) && <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" sx={{ mt: 0.75 }}>
                   {(e.docs || []).map((dn) => <FileChip name={dn} auto onClick={() => setDoc({ name: dn, step: e.title, author: e.sys ? 'Система' : ROLES[e.role]?.name, t: e.t })} />)}
                   {e.file && <FileChip name={e.file.name} ext={(e.file.name.split('.').pop() || 'pdf').toLowerCase().slice(0, 4)} by={[e.file.slot, e.file.size].filter(Boolean).join(' · ')} onClick={() => setDoc({ ...e.file, user: true, file: e.file.name, step: 'Вложение', author: ROLES[e.file.role]?.name })} />}
@@ -550,7 +550,7 @@ export function WorkRecord({ s, wid, proc }) {
   const n = allDocs(s, wid, proc).length;
   return (
     <section class="card" style={{ overflow: 'hidden' }}>
-      <MTabs value={tab} onChange={(e, v) => setTab(v)} sx={{ px: 1.5, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 14 } }}>
+      <MTabs value={tab} onChange={(e, v) => setTab(v)} sx={{ px: 1.5 }}>
         <Tab value="chron" label="Хронология" />
         <Tab value="files" label={`Файлы процесса · ${n}`} />
       </MTabs>

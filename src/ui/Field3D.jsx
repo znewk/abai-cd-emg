@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { FieldScene, STATUS_COLOR } from '../three/scene.js';
 import { WELL, P4 } from '../data/field.js';
 import { p4State } from './chain.js';
-import { st, refMode } from '../state.js';
+import { st, refMode, themeMode } from '../state.js';
 import { go } from '../router.js';
 import { fmtNum } from './kit.jsx';
 
@@ -44,7 +44,8 @@ export const STATUS_LABEL = { work: 'В работе', warn: 'Отклонени
 
 const NI = ({ d, f }) => <svg width="17" height="17" viewBox="0 0 24 24" fill={f ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={d} /></svg>;
 
-export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', interactive = true, autoRotate = false, labels = true, height = 460, legend = true, hint = true, nav: navProp, layer = 'sat', presK = 0, cells = false, selected = null, cellFocus = null, onPick, children, style }) {
+export function Field3D({ mode = 'overview', focus = 'w2117', theme: theme0, interactive = true, autoRotate = false, labels = true, height = 460, legend = true, hint = true, nav: navProp, layer = 'sat', presK = 0, cells = false, selected = null, cellFocus = null, onPick, children, style }) {
+  const theme = theme0 || themeMode.value;
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const nav = navProp ?? true;
@@ -89,7 +90,7 @@ export function Field3D({ mode = 'overview', focus = 'w2117', theme = 'light', i
     scene.setStatuses(wellStatuses(st.value));
     scene.setCellState(p4State(st.value).krs);
     return () => scene.dispose();
-  }, []);
+  }, [theme]);
   useEffect(() => { if (sc.current) { sc.current.setMode(mode, focus); setCut(false); } }, [mode, focus]);
   useEffect(() => { if (sc.current) { sc.current.setStatuses(wellStatuses(s)); sc.current.setCellState(p4State(s).krs); } }, [s]);
   useEffect(() => { if (sc.current) sc.current.setLayer(layer, presK); }, [layer, presK]);

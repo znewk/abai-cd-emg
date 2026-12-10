@@ -29,7 +29,7 @@ export function Options({ items, value, onChange }) {
   return (
     <RadioGroup value={value} onChange={(e) => onChange(items.find((o) => String(o.v) === e.target.value)?.v)} sx={{ gap: 1 }}>
       {items.map((o) => (
-        <Paper variant="outlined" sx={{ px: 1.5, py: 0.75, borderRadius: '11px', cursor: 'pointer', ...(value === o.v ? { borderColor: 'primary.main', bgcolor: 'primary.soft', boxShadow: '0 0 0 3px rgba(31,95,209,.1)' } : { '&:hover': { borderColor: '#c4d2e8' } }) }} onClick={() => onChange(o.v)}>
+        <Paper variant="outlined" sx={{ px: 1.5, py: 0.75, borderRadius: '11px', cursor: 'pointer', ...(value === o.v ? { borderColor: 'primary.main', bgcolor: 'primary.soft', boxShadow: '0 0 0 3px rgba(31,95,209,.1)' } : { '&:hover': { borderColor: 'var(--line3)' } }) }} onClick={() => onChange(o.v)}>
           <FormControlLabel value={String(o.v)} control={<Radio size="small" />} sx={{ m: 0, width: '100%', alignItems: 'flex-start', '& .MuiRadio-root': { mt: '-2px' } }}
             label={<Box sx={{ py: 0.5 }}><Typography sx={{ fontWeight: 600, fontSize: 14.5 }}>{o.label}</Typography>{o.sub && <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13 }}>{o.sub}</Typography>}</Box>} />
         </Paper>
@@ -65,7 +65,7 @@ export function AiBlock({ refs }) {
             <Spr>{si?.note && si.note !== si.act && <p class="small mu" style={{ marginTop: 4 }}>Примечание аналитиков: {si.note}</p>}</Spr>
             {isSpr() && pas && (
               <details style={{ marginTop: 8 }}>
-                <summary class="small b" style={{ cursor: 'pointer', color: '#6544c7' }}>Как работает модель</summary>
+                <summary class="small b" style={{ cursor: 'pointer', color: 'var(--ai)' }}>Как работает модель</summary>
                 <div class="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 8 }}>
                   <div><div class="xs mu b">ВХОДНЫЕ ДАННЫЕ</div>{(pas.inputs || []).map((x) => <div class="small" style={{ marginTop: 4 }}>{x.t}<div class="xs mu">{x.s}</div></div>)}</div>
                   <div><div class="xs mu b">МОДЕЛЬ</div>{pas.model && <div class="small" style={{ marginTop: 4 }}><b>{pas.model.t}</b><div class="xs mu">{pas.model.d}</div></div>}</div>
@@ -76,7 +76,7 @@ export function AiBlock({ refs }) {
             )}
             {isSpr() && a.hyp && (
               <details style={{ marginTop: 6 }}>
-                <summary class="small b" style={{ cursor: 'pointer', color: '#6544c7' }}>Что должно измениться</summary>
+                <summary class="small b" style={{ cursor: 'pointer', color: 'var(--ai)' }}>Что должно измениться</summary>
                 <p class="small" style={{ marginTop: 6 }}>{a.hyp.h}</p>
                 <p class="small" style={{ marginTop: 4 }}><b>Показатель: </b>{a.hyp.m}</p>
                 <p class="small" style={{ marginTop: 4 }}><b>Цель: </b>{a.hyp.tgt} <span class="bdg muted">экспертная оценка KMG Digital</span></p>
@@ -135,11 +135,11 @@ export function HeroCharts() {
     <div class="grid g2" style={{ gap: 14 }}>
       <div>
         <div class="small b" style={{ marginBottom: 4 }}>Дебит жидкости, м³/сут · замеры АГЗУ</div>
-        <LineChart h={190} w={520} series={[{ name: 'Факт', color: '#c9363c', data: two.map((p) => ({ x: p.x, y: p.qL })), dots: true, area: true }, { name: 'Режим', color: '#1f5fd1', dash: true, data: two.map((p) => ({ x: p.x, y: 52 })) }]} xFmt={xf} xTicks={5} marks={[{ i: 7, label: 'снижение', dy: 0 }]} />
+        <LineChart h={190} w={520} series={[{ name: 'Факт', color: 'var(--bad)', data: two.map((p) => ({ x: p.x, y: p.qL })), dots: true, area: true }, { name: 'Режим', color: 'var(--accent)', dash: true, data: two.map((p) => ({ x: p.x, y: 52 })) }]} xFmt={xf} xTicks={5} marks={[{ i: 7, label: 'снижение', dy: 0 }]} />
       </div>
       <div>
         <div class="small b" style={{ marginBottom: 4 }}>Ток двигателя УЭЦН, А · телеметрия ИСУ</div>
-        <LineChart h={190} w={520} series={[{ name: 'Ток', color: '#b0700a', data: two.map((p) => ({ x: p.x, y: p.amp })), dots: true }, { name: 'Норма', color: '#1f5fd1', dash: true, data: two.map((p) => ({ x: p.x, y: 31.5 })) }]} xFmt={xf} xTicks={5} />
+        <LineChart h={190} w={520} series={[{ name: 'Ток', color: 'var(--warn)', data: two.map((p) => ({ x: p.x, y: p.amp })), dots: true }, { name: 'Норма', color: 'var(--accent)', dash: true, data: two.map((p) => ({ x: p.x, y: 31.5 })) }]} xFmt={xf} xTicks={5} />
       </div>
     </div>
   );
@@ -375,7 +375,7 @@ const S = {
       title: 'Оценить эффективность мероприятия',
       lead: 'Мероприятие на скв. 2117 выполнено. Система сравнила добычу до и после и рассчитала путь от сигнала до результата.',
       blocks: [
-        { h: 'Добыча нефти скв. 2117, т/сут', icon: 'prod', body: <LineChart h={210} w={1000} series={[{ name: 'Факт', color: '#1f5fd1', data: after.map((p) => ({ x: p.x, y: p.y || null })), dots: false, area: true }, { name: 'Режим', color: '#128458', dash: true, data: after.map((p) => ({ x: p.x, y: p.plan })) }]} xFmt={(x) => `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}`} xTicks={8} yMin={0} marks={[{ i: 29, label: 'отклонение', left: true }, { i: 31, label: 'режим восстановлен', left: true, dy: 24, color: '#128458' }]} /> },
+        { h: 'Добыча нефти скв. 2117, т/сут', icon: 'prod', body: <LineChart h={210} w={1000} series={[{ name: 'Факт', color: 'var(--accent)', data: after.map((p) => ({ x: p.x, y: p.y || null })), dots: false, area: true }, { name: 'Режим', color: 'var(--ok)', dash: true, data: after.map((p) => ({ x: p.x, y: p.plan })) }]} xFmt={(x) => `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}`} xTicks={8} yMin={0} marks={[{ i: 29, label: 'отклонение', left: true }, { i: 31, label: 'режим восстановлен', left: true, dy: 24, color: 'var(--ok)' }]} /> },
         { h: 'Путь от сигнала до результата', icon: 'flow', body: <Facts items={[
           { l: 'Сигнал → решение ЦИО', v: t0 && t1 ? fmtDur(t1 - t0) : '—' },
           { l: 'Решение → утверждённый дизайн', v: t1 && t2 ? fmtDur(t2 - t1) : '—' },

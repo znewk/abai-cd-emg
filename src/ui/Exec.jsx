@@ -25,7 +25,7 @@ function SignStep({ j }) {
   const go = () => { setBusy(true); setTimeout(() => { job.value = { ...j, phase: 'run' }; }, 900); };
   return (
     <>
-      <DialogTitle sx={{ pb: 1 }}><Stack direction="row" spacing={1.25} alignItems="center"><Icon n="check" s={18} c="#1f5fd1" /><span>Подписание ЭЦП</span></Stack></DialogTitle>
+      <DialogTitle sx={{ pb: 1 }}><Stack direction="row" spacing={1.25} alignItems="center"><Icon n="check" s={18} c="var(--accent)" /><span>Подписание ЭЦП</span></Stack></DialogTitle>
       <DialogContent dividers className="sign-dialog">
         <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1 }}>Подписываемые документы</Typography>
         <Stack spacing={0.75} alignItems="flex-start" sx={{ mb: 2 }}>{j.sign.map((d) => <FileChip name={d} />)}</Stack>
@@ -66,7 +66,7 @@ function RunStep({ j }) {
             <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ opacity: k > i ? 0.4 : 1, transition: 'opacity .2s' }}>
               <Box sx={{ width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: '1px' }}>
                 {k < i ? <Box sx={{ width: 20, height: 20, borderRadius: '50%', bgcolor: 'success.main', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="check" s={12} c="#fff" w={3} /></Box>
-                  : k === i ? <CircularProgress size={18} thickness={5} /> : <Box sx={{ width: 10, height: 10, borderRadius: '50%', border: '2px solid #c3cede' }} />}
+                  : k === i ? <CircularProgress size={18} thickness={5} /> : <Box sx={{ width: 10, height: 10, borderRadius: '50%', border: '2px solid var(--line3)' }} />}
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" alignItems="center">

@@ -19,6 +19,11 @@ export const toasts = signal([]);
 export const refMode = signal(localStorage.getItem('emg-ref') === '1');
 export function setRefMode(v) { refMode.value = v; localStorage.setItem('emg-ref', v ? '1' : '0'); }
 
+// Тема оформления: тёмная (как ABAI) или светлая
+export const themeMode = signal(localStorage.getItem('emg-theme') || 'dark');
+document.documentElement.dataset.theme = themeMode.value;
+export function setTheme(v) { themeMode.value = v; localStorage.setItem('emg-theme', v); document.documentElement.dataset.theme = v; }
+
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(st.value)); } catch (e) { /* пусто */ }
 }

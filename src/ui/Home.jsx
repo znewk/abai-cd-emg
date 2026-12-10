@@ -30,7 +30,7 @@ export function ChainCard({ compact }) {
   const tasks = chainTasks(s);
   const ch = CHAINS.C1;
   return (
-    <Card title={<span class="row" style={{ gap: 8 }}><Icon n="flow" s={18} c="#1f5fd1" />{isSpr() ? `Сквозной сценарий · ${ch.title}` : ch.title}</span>}
+    <Card title={<span class="row" style={{ gap: 8 }}><Icon n="flow" s={18} c="var(--accent)" />{isSpr() ? `Сквозной сценарий · ${ch.title}` : ch.title}</span>}
       sub={c.finished ? 'Завершено: эффект мероприятий оценён' : isSpr() ? 'Процессы Р4 → Б3 → Р4 связаны: каждый следующий шаг запускается автоматически' : objOf(ch.obj).sub}
       right={<Btn kind="soft" size="sm" icon="arrow" href="#/chain">Ход работ</Btn>}>
       <div class="row" style={{ gap: 10, marginBottom: 14 }}>
@@ -40,11 +40,11 @@ export function ChainCard({ compact }) {
       <div class="col" style={{ gap: 2 }}>
         {c.stages.map((x, i) => (
           <div class="row" style={{ padding: '6px 0', opacity: x.done || x.cur ? 1 : 0.55 }}>
-            <span class="av" style={{ width: 26, height: 26, borderRadius: 13, fontSize: 12, background: x.done ? '#128458' : x.cur ? '#1f5fd1' : '#c7d1e0' }}>
+            <span class="av" style={{ width: 26, height: 26, borderRadius: 13, fontSize: 12, background: x.done ? 'var(--ok)' : x.cur ? 'var(--accent)' : '#c7d1e0' }}>
               {x.done ? <Icon n="check" s={14} c="#fff" w={2.4} /> : i + 1}
             </span>
             <div class="grow">
-              <div class="b" style={{ fontSize: 14, color: x.cur ? '#164aa8' : '' }}>{x.title}</div>
+              <div class="b" style={{ fontSize: 14, color: x.cur ? 'var(--accent-ink)' : '' }}>{x.title}</div>
               {!compact && <div class="xs mu">{x.who}</div>}
             </div>
             {x.cur && <Badge tone="info">сейчас</Badge>}
@@ -52,7 +52,7 @@ export function ChainCard({ compact }) {
         ))}
       </div>
       {tasks.length > 0 && (
-        <div style={{ marginTop: 12, borderTop: '1px solid #eef2f7', paddingTop: 12 }} class="col gap6">
+        <div style={{ marginTop: 12, borderTop: '1px solid var(--line2)', paddingTop: 12 }} class="col gap6">
           {tasks.map((t) => (
             <div class="row">
               <Avatar role={t.node.role} s={28} />
@@ -111,7 +111,7 @@ export function ModuleTiles({ r, limit = 8 }) {
         const tw = s.twin;
         return (
           <a class="tile" href={tw ? `#/twin/${tw}` : '#/twin/data'}>
-            <span class="ic" style={{ background: s.group === 'data' ? '#eaf6f1' : '#e9f0fd', color: s.group === 'data' ? '#128458' : '#1f5fd1' }}><Icon n={s.group === 'data' ? 'data' : 'layers'} /></span>
+            <span class="ic" style={{ background: s.group === 'data' ? '#eaf6f1' : 'var(--accent-soft)', color: s.group === 'data' ? 'var(--ok)' : 'var(--accent)' }}><Icon n={s.group === 'data' ? 'data' : 'layers'} /></span>
             <div class="grow"><b>{s.name}</b><span class="clamp2">{isSpr() ? <>{s.nedra ? `(${s.nedra}) · ` : ''}{n} {n === 1 ? 'шаг' : n < 5 ? 'шага' : 'шагов'} моих процессов</> : s.desc}</span></div>
           </a>
         );
@@ -168,7 +168,7 @@ export function Home() {
                 <a class="li" href={`#/process/${encodeURIComponent(code)}`}>
                   <span class="bdg info" style={{ minWidth: 46, justifyContent: 'center' }}>{code}</span>
                   <div class="grow"><div class="t">{procName(code)}</div><div class="s">{my} {my === 1 ? 'шаг' : my < 5 ? 'шага' : 'шагов'} роли из {procStats(p).steps}</div></div>
-                  <Icon n="chev" s={16} c="#94a1b4" />
+                  <Icon n="chev" s={16} c="var(--mu2)" />
                 </a>
               );
             })}
@@ -195,7 +195,7 @@ export function RunList({ runs }) {
               <div class="s ell">{run.status === 'done' ? 'Завершён' : cur.length ? 'Сейчас: ' + cur.map((n) => `${ROLES[n.role]?.short || ''} — ${n.title}`).join('; ') : ''}</div>
             </div>
             <Spr>{run.chain && <Badge tone="ai">сквозной сценарий</Badge>}</Spr>
-            <Icon n="chev" s={16} c="#94a1b4" />
+            <Icon n="chev" s={16} c="var(--mu2)" />
           </a>
         );
       })}

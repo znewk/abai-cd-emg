@@ -121,7 +121,7 @@ export function ActForm({ wid, act }) {
           <div class="xs mu" style={{ marginTop: 2 }}>поступило {fmtWhen(act.since, s.clock)}{sys.length > 0 && <> · работа в {sys.map((x) => sysLabel(x)).join(', ')}</>}</div>
         </div>
       </div>
-      {f.lead && <div class="fblock" style={{ background: '#f8fafe' }}><p style={{ fontSize: 15, color: '#3f4f68' }}>{f.lead}</p></div>}
+      {f.lead && <div class="fblock" style={{ background: 'var(--surface)' }}><p style={{ fontSize: 15, color: 'var(--ink2)' }}>{f.lead}</p></div>}
       {flow && <SysDone wid={wid} aid={act.id} s={s} runs={runs} />}
       <Blocks run={run} node={node} s={s} f={f} vals={vals} set={set} flow={!!flow} />
       {f.decisionItems && <div class="fblock"><h4><Icon n="flow" s={15} />Решение</h4><Options value={vals.dec} onChange={(x) => set('dec', x)} items={f.decisionItems} /></div>}
@@ -129,7 +129,7 @@ export function ActForm({ wid, act }) {
       {flow && <AfterStep wid={wid} aid={act.id} />}
       <div class="actbar">
         <Btn kind="primary" size="lg" icon="check" onClick={submit} disabled={miss.length > 0}>{act.btn}</Btn>
-        {miss.length > 0 && <span class="small" style={{ color: '#8a5807' }}>Загрузите: {miss.map((m) => m.n).join(', ')}</span>}
+        {miss.length > 0 && <span class="small" style={{ color: 'var(--warn-ink)' }}>Загрузите: {miss.map((m) => m.n).join(', ')}</span>}
         {act.approval && <Btn size="lg" onClick={() => toast({ role: role.value, title: 'Возврат на доработку', text: note.trim() ? 'Замечания будут направлены исполнителю' : 'Укажите замечания в комментарии', ms: 6000 })}>Вернуть на доработку</Btn>}
       </div>
       <Spr><ActRegulation wid={wid} aid={act.id} /></Spr>
@@ -141,7 +141,7 @@ export function ActForm({ wid, act }) {
 function ActRegulation({ wid, aid }) {
   const a = WORKS[wid].acts[aid];
   return (
-    <div class="fblock" style={{ background: '#fafbfe', borderRadius: '0 0 var(--r) var(--r)' }}>
+    <div class="fblock" style={{ background: 'var(--surface)', borderRadius: '0 0 var(--r) var(--r)' }}>
       <h4><Icon n="list" s={15} />Шаги регламента, которые закрывает поручение</h4>
       <div class="col" style={{ gap: 6 }}>
         {a.do.map((x) => {
@@ -237,7 +237,7 @@ function OrderCard({ wid, oid, s }) {
   if (!os) return null;
   return (
     <a class="tile" href={`#/order/${wid}/${oid}`} style={{ alignItems: 'center' }}>
-      <span class="ic" style={{ background: '#fff3e3', color: '#b0700a' }}><Icon n="pump" /></span>
+      <span class="ic" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}><Icon n="pump" /></span>
       <div class="grow"><b>{O.title}</b><span>Подрядная организация · статус: {os.status}</span></div>
       <Badge tone={os.done ? 'ok' : 'info'}>{os.status}</Badge>
     </a>
@@ -289,7 +289,7 @@ export function WorkPage({ wid, focusAct }) {
         <div class="col" style={{ gap: 18 }}>
           {mineHere.sort((a, b) => (a.id === focusAct ? -1 : b.id === focusAct ? 1 : 0)).map((a) => <ActForm key={a.id} wid={wid} act={a} />)}
           {mineElse.length > 0 && (
-            <div class="workbar"><Icon n="hand" s={18} c="#1f5fd1" /><div class="grow"><b>У вас поручение на этапе «{ws.stages[mineElse[0].si].title}»</b><div class="xs mu">{mineElse[0].title}</div></div><Btn kind="primary" size="sm" onClick={() => setPick(mineElse[0].si === curI ? null : mineElse[0].si)}>Перейти</Btn></div>
+            <div class="workbar"><Icon n="hand" s={18} c="var(--accent)" /><div class="grow"><b>У вас поручение на этапе «{ws.stages[mineElse[0].si].title}»</b><div class="xs mu">{mineElse[0].title}</div></div><Btn kind="primary" size="sm" onClick={() => setPick(mineElse[0].si === curI ? null : mineElse[0].si)}>Перейти</Btn></div>
           )}
           {(sel.done || sel.cur) && !(mineHere.length && sel.key !== 'exe') && (
             <Card title={sel.title} sub={sel.done ? 'Этап завершён' : 'Текущий этап'} right={<Badge tone={sel.done ? 'ok' : 'info'}>{sel.done ? 'завершено' : 'в работе'}</Badge>}>
@@ -430,7 +430,7 @@ export function InboxPage() {
       <div class="ph"><div class="grow"><h1>Входящие</h1><div class="lead">Поручения и решения, назначенные на роль «{ROLES[me].name}» · сначала поступившие раньше</div></div></div>
       <div class="row wrap" style={{ gap: 12, marginBottom: 14 }}>
         <Tabs value={tab} onChange={setTab} items={[['all', `Все · ${items.length}`], ['appr', `Ждут решения · ${items.filter((x) => x.approval).length}`], ['do', `Поручения · ${items.filter((x) => !x.approval).length}`], ['late', `Просрочено · ${items.filter((x) => x.m.left < 0).length}`]]} />
-        <TextField size="small" placeholder="Поиск по поручению, работе, объекту" value={q} onChange={(e) => setQ(e.target.value)} sx={{ width: 320, bgcolor: '#fff' }} />
+        <TextField size="small" placeholder="Поиск по поручению, работе, объекту" value={q} onChange={(e) => setQ(e.target.value)} sx={{ width: 320, bgcolor: 'var(--card)' }} />
       </div>
       <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 420px', alignItems: 'start' }}>
         <Card pad0>
@@ -448,7 +448,7 @@ export function InboxPage() {
                   <TableCell sx={{ fontSize: 13 }}>{x.m.obj}</TableCell>
                   <TableCell sx={{ fontSize: 13 }}>{x.m.from}</TableCell>
                   <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>{fmtWhen(x.since, s.clock)}</TableCell>
-                  <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap', color: x.m.left < 0 ? '#c9363c' : x.m.left < 4 * 3600000 ? '#b0700a' : undefined, fontWeight: x.m.left < 4 * 3600000 ? 600 : 400 }}>{fmtWhen(x.m.due, s.clock)}</TableCell>
+                  <TableCell sx={{ fontSize: 13, whiteSpace: 'nowrap', color: x.m.left < 0 ? 'var(--bad)' : x.m.left < 4 * 3600000 ? 'var(--warn)' : undefined, fontWeight: x.m.left < 4 * 3600000 ? 600 : 400 }}>{fmtWhen(x.m.due, s.clock)}</TableCell>
                 </TableRow>
               ))}</TableBody>
             </Table>
@@ -457,7 +457,7 @@ export function InboxPage() {
         {cur && (
           <Card title={cur.title} sub={cur.work} right={<Badge tone={cur.approval ? 'warn' : 'info'}>{cur.approval ? 'решение' : 'поручение'}</Badge>}>
             {cur.m.stages && <div style={{ marginBottom: 12 }}><StageBar stages={cur.m.stages} compact /><div class="xs mu" style={{ marginTop: 4 }}>этап: {cur.m.stages.find((x) => x.cur)?.title || 'завершение'}</div></div>}
-            {cur.m.lead && <p class="small" style={{ color: '#3f4f68', marginBottom: 12 }}>{cur.m.lead}</p>}
+            {cur.m.lead && <p class="small" style={{ color: 'var(--ink2)', marginBottom: 12 }}>{cur.m.lead}</p>}
             <Facts items={[{ l: 'Объект', v: cur.m.obj || '—' }, { l: 'От кого', v: cur.m.from }, { l: 'Поступило', v: fmtWhen(cur.since, s.clock) }, { l: 'Срок', v: fmtWhen(cur.m.due, s.clock), d: leftLabel(cur.m.left), tone: cur.m.left < 0 ? 'bad' : cur.m.left < 4 * 3600000 ? 'warn' : '' }]} />
             {cur.m.sys.length > 0 && <div class="xs mu" style={{ marginTop: 10 }}>Работа в: {cur.m.sys.join(', ')}</div>}
             <div class="row wrap" style={{ gap: 8, marginTop: 14 }}>
@@ -535,14 +535,14 @@ export function WorksPage() {
       </div>
       <div class="grid g4" style={{ marginBottom: 14 }}>
         {cnt.map(([k, l, n, tone]) => (
-          <div class={`card kpi ${stt === k ? 'sel' : ''}`} style={{ cursor: 'pointer', borderColor: stt === k ? '#1f5fd1' : undefined, boxShadow: stt === k ? '0 0 0 3px rgba(31,95,209,.1)' : undefined }} onClick={() => setStt(k)}>
-            <div class="l">{l}</div><div class="v num" style={{ color: tone === 'warn' && n ? '#b0700a' : undefined }}>{n}</div>
+          <div class={`card kpi ${stt === k ? 'sel' : ''}`} style={{ cursor: 'pointer', borderColor: stt === k ? 'var(--accent)' : undefined, boxShadow: stt === k ? '0 0 0 3px rgba(31,95,209,.1)' : undefined }} onClick={() => setStt(k)}>
+            <div class="l">{l}</div><div class="v num" style={{ color: tone === 'warn' && n ? 'var(--warn)' : undefined }}>{n}</div>
           </div>
         ))}
       </div>
       <div class="row wrap" style={{ gap: 12, marginBottom: 14 }}>
-        <TextField size="small" placeholder="Поиск по работе или объекту" value={q} onChange={(e) => setQ(e.target.value)} sx={{ width: 300, bgcolor: '#fff' }} />
-        <TextField select size="small" label="Тип работы" value={kind} onChange={(e) => setKind(e.target.value)} sx={{ minWidth: 240, bgcolor: '#fff' }}>
+        <TextField size="small" placeholder="Поиск по работе или объекту" value={q} onChange={(e) => setQ(e.target.value)} sx={{ width: 300, bgcolor: 'var(--card)' }} />
+        <TextField select size="small" label="Тип работы" value={kind} onChange={(e) => setKind(e.target.value)} sx={{ minWidth: 240, bgcolor: 'var(--card)' }}>
           <MenuItem value="all">Все</MenuItem>{kinds.map((k) => <MenuItem value={k}>{k}</MenuItem>)}
         </TextField>
       </div>
@@ -572,7 +572,7 @@ export function WorksPage() {
 export function SignalFeed({ limit = 6, canTake }) {
   const s = st.value;
   const sig = signalsFor(s).sort((a, b) => (a.inWork - b.inWork) || (b.at - a.at)).slice(0, limit);
-  const tone = { high: '#e5484d', mid: '#e7a01b', low: '#2e9d6c' };
+  const tone = { high: 'var(--abai-ui-danger)', mid: 'var(--abai-ui-warning)', low: 'var(--abai-ui-success)' };
   return (
     <div class="list">
       {sig.map((g) => (

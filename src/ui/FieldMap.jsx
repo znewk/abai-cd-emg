@@ -53,7 +53,7 @@ function Metrics({ items }) {
     <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))`, borderTop: '1px solid', borderColor: 'divider' }}>
       {items.map((m, i) => (
         <Box onClick={m.on} title={m.on ? 'Показать в таблице' : undefined}
-          sx={{ px: 2.5, py: 1.5, minWidth: 0, borderLeft: i ? '1px solid #e1e7f0' : 0, cursor: m.on ? 'pointer' : 'default', bgcolor: m.active ? '#eef4ff' : 'transparent', boxShadow: m.active ? 'inset 0 -2px 0 #1f5fd1' : 'none', '&:hover': m.on ? { bgcolor: m.active ? '#eef4ff' : '#f7f9fd' } : {} }}>
+          sx={{ px: 2.5, py: 1.5, minWidth: 0, borderLeft: i ? '1px solid var(--line)' : 0, cursor: m.on ? 'pointer' : 'default', bgcolor: m.active ? 'var(--accent-soft)' : 'transparent', boxShadow: m.active ? 'inset 0 -2px 0 var(--accent)' : 'none', '&:hover': m.on ? { bgcolor: m.active ? 'var(--accent-soft)' : 'var(--hover)' } : {} }}>
           <Typography noWrap sx={{ fontSize: 12.5, color: 'text.secondary' }}>{m.l}</Typography>
           <Box className="num" sx={{ fontSize: 22, fontWeight: 680, letterSpacing: '-.02em', lineHeight: 1.35, color: m.tone === 'bad' ? 'error.main' : m.tone === 'warn' ? 'warning.main' : m.tone === 'ok' ? 'success.main' : 'text.primary' }}>
             {m.v}{m.u && <Box component="small" sx={{ fontSize: 13, color: 'text.secondary', fontWeight: 500, ml: 0.5 }}>{m.u}</Box>}
@@ -78,9 +78,9 @@ function Sect({ title, right, children, grow }) {
 }
 
 const Row = ({ on, active, dot, ic, icColor, t, s: sub, right, onClick }) => (
-  <div class={`li click ${active ? 'on' : ''}`} style={{ display: 'flex', alignItems: 'center', padding: '8px 16px', gap: 10, borderTop: '1px solid #eef2f7', background: active ? '#eef4ff' : undefined }} onClick={onClick}>
+  <div class={`li click ${active ? 'on' : ''}`} style={{ display: 'flex', alignItems: 'center', padding: '8px 16px', gap: 10, borderTop: '1px solid var(--line2)', background: active ? 'var(--accent-soft)' : undefined }} onClick={onClick}>
     {dot && <span class="dot" style={{ background: dot, width: 10, height: 10, flexShrink: 0 }} />}
-    {ic && <span class="ticon" style={{ width: 28, height: 28, color: icColor || '#1f5fd1' }}><Icon n={ic} s={14} /></span>}
+    {ic && <span class="ticon" style={{ width: 28, height: 28, color: icColor || 'var(--accent)' }}><Icon n={ic} s={14} /></span>}
     <div class="grow" style={{ minWidth: 0 }}><div class="t" style={{ fontSize: 13.5 }}>{t}</div>{sub && <div class="s" style={{ fontSize: 12.5 }}>{sub}</div>}</div>
     {right}
   </div>
@@ -98,7 +98,7 @@ function Signals({ s, twin, onSelect }) {
   return (
     <Sect title="Сигналы" right={<Chip size="small" label={list.filter((g) => !g.inWork).length + ' новых'} sx={{ height: 20, fontSize: 11.5 }} />}>
       {list.map((g) => (
-        <Box sx={{ px: 2, py: 1.1, borderTop: '1px solid #eef2f7', display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
+        <Box sx={{ px: 2, py: 1.1, borderTop: '1px solid var(--line2)', display: 'flex', gap: 1.25, alignItems: 'flex-start' }}>
           <Box sx={{ mt: '5px', width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: g.sev === 'high' ? 'error.main' : g.sev === 'mid' ? 'warning.main' : 'primary.main' }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontSize: 13.5, fontWeight: 600, cursor: 'pointer', '&:hover': { color: 'primary.main' } }} onClick={() => open(g)}>{g.title}</Typography>
@@ -126,7 +126,7 @@ function Attention({ c, sel, onSelect, onFilter, kinds = ATT, title = 'Треб�
       {list.slice(0, 40).map((w) => {
         const k = stOf(c.ws, w);
         return <Row active={sel === w.id} dot={STATUS_COLOR[k]} t={`скв. ${w.num}`} s={`${STATUS_LABEL[k]} · ${w.gno}`} onClick={() => onSelect(w.id)}
-          right={<span class="num xs" style={{ color: '#3f4f68', whiteSpace: 'nowrap' }}>{fmtNum(wellNow(w, k).qO, 1)} т/сут</span>} />;
+          right={<span class="num xs" style={{ color: 'var(--ink2)', whiteSpace: 'nowrap' }}>{fmtNum(wellNow(w, k).qO, 1)} т/сут</span>} />;
       })}
     </Sect>
   );
@@ -148,7 +148,7 @@ function PanelProd({ s, c, sel, onSelect, onFilter }) {
           {rows.map((r) => (
             <Box sx={{ py: 0.6, cursor: 'pointer', '&:hover .lb': { color: 'primary.main' } }} onClick={() => onSelect(r.b.id)}>
               <Stack direction="row" sx={{ fontSize: 13 }}><Box className="lb" sx={{ flex: 1, fontWeight: sel === r.b.id ? 700 : 550 }}>{r.b.name}</Box><span class="num">{fmtNum(r.qO, 1)} т/сут</span></Stack>
-              <Box sx={{ height: 6, borderRadius: 9, bgcolor: '#eef2f7', mt: 0.4 }}><Box sx={{ height: 6, borderRadius: 9, width: `${(r.qO / max) * 100}%`, bgcolor: r.alert ? 'warning.main' : 'primary.main' }} /></Box>
+              <Box sx={{ height: 6, borderRadius: 9, bgcolor: 'var(--line2)', mt: 0.4 }}><Box sx={{ height: 6, borderRadius: 9, width: `${(r.qO / max) * 100}%`, bgcolor: r.alert ? 'warning.main' : 'primary.main' }} /></Box>
             </Box>
           ))}
         </Box>
@@ -173,7 +173,7 @@ function PanelPlast({ s, c, sel, onSelect, cell, setCell }) {
       <Sect title="Участки">
         {BLOCKS.map((b) => {
           const r = blockStats(s, b, c.ws);
-          return <Row active={sel === b.id} ic="plast" icColor={r.alert ? '#e7a01b' : '#1f5fd1'} t={b.name} s={r.state} onClick={() => onSelect(b.id)}
+          return <Row active={sel === b.id} ic="plast" icColor={r.alert ? 'var(--abai-ui-warning)' : 'var(--accent)'} t={b.name} s={r.state} onClick={() => onSelect(b.id)}
             right={<Box sx={{ textAlign: 'right', whiteSpace: 'nowrap', fontSize: 12.5 }}><Box className="num" sx={{ fontWeight: 650, color: r.alert ? 'error.main' : 'text.primary' }}>{fmtNum(r.P, 1)} МПа</Box><Box sx={{ color: r.comp < 90 ? 'error.main' : 'text.secondary' }}>компенсация {r.comp}%</Box></Box>} />;
         })}
       </Sect>
@@ -181,8 +181,8 @@ function PanelPlast({ s, c, sel, onSelect, cell, setCell }) {
         {P4.cells.map((x) => {
           const w = WELL[x.inj];
           const comp = p4.k >= 1 ? Math.round(95 + (x.to / 40)) : x.comp;
-          return <Row active={cell === x.id} ic="target" icColor={comp < 90 || comp > 120 ? '#c9363c' : '#128458'} t={`Нагн. скв. ${w.num}`} s={p4.launched ? x.measure : x.problem} onClick={() => setCell(cell === x.id ? null : x.id)}
-            right={<span class="num xs" style={{ whiteSpace: 'nowrap', color: comp < 90 || comp > 120 ? '#c9363c' : '#3f4f68', fontWeight: 600 }}>{comp}%</span>} />;
+          return <Row active={cell === x.id} ic="target" icColor={comp < 90 || comp > 120 ? 'var(--bad)' : 'var(--ok)'} t={`Нагн. скв. ${w.num}`} s={p4.launched ? x.measure : x.problem} onClick={() => setCell(cell === x.id ? null : x.id)}
+            right={<span class="num xs" style={{ whiteSpace: 'nowrap', color: comp < 90 || comp > 120 ? 'var(--bad)' : 'var(--ink2)', fontWeight: 600 }}>{comp}%</span>} />;
         })}
       </Sect>
     </>
@@ -226,13 +226,13 @@ function PanelWell({ s, c, focus, setFocus }) {
   const p = w.type === 'drill' ? null : wellProfile(w, k);
   const now = wellNow(w, k);
   const opts = Object.values(WELL).sort((a, b) => Number(a.num) - Number(b.num));
-  const F = ({ l, v }) => <Stack direction="row" sx={{ fontSize: 13, py: 0.45, borderTop: '1px solid #f0f3f8' }}><Box sx={{ flex: 1, color: 'text.secondary' }}>{l}</Box><Box sx={{ fontWeight: 600, textAlign: 'right' }}>{v}</Box></Stack>;
+  const F = ({ l, v }) => <Stack direction="row" sx={{ fontSize: 13, py: 0.45, borderTop: '1px solid var(--line2)' }}><Box sx={{ flex: 1, color: 'text.secondary' }}>{l}</Box><Box sx={{ fontWeight: 600, textAlign: 'right' }}>{v}</Box></Stack>;
   return (
     <>
       <Paper variant="outlined" sx={{ borderRadius: '12px', p: 2, flexShrink: 0 }}>
         <Autocomplete size="small" options={opts} value={w} disableClearable onChange={(e, v) => v && setFocus(v.id)}
           getOptionLabel={(o) => `скв. ${o.num}`} isOptionEqualToValue={(a, b) => a.id === b.id}
-          renderOption={(props, o) => <li {...props} key={o.id}><span class="dot" style={{ background: STATUS_COLOR[stOf(c.ws, o)], marginRight: 8 }} />скв. {o.num}<span style={{ marginLeft: 'auto', color: '#6a7990', fontSize: 12 }}>{o.type === 'prod' ? o.gno : o.type === 'inj' ? 'нагнет.' : 'бурение'}</span></li>}
+          renderOption={(props, o) => <li {...props} key={o.id}><span class="dot" style={{ background: STATUS_COLOR[stOf(c.ws, o)], marginRight: 8 }} />скв. {o.num}<span style={{ marginLeft: 'auto', color: 'var(--mu)', fontSize: 12 }}>{o.type === 'prod' ? o.gno : o.type === 'inj' ? 'нагнет.' : 'бурение'}</span></li>}
           renderInput={(pp) => <TextField {...pp} label="Скважина" placeholder="Номер скважины" />} />
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
           <span class="dot" style={{ background: STATUS_COLOR[k], width: 10, height: 10 }} />
@@ -249,7 +249,7 @@ function PanelWell({ s, c, focus, setFocus }) {
           {w.type === 'drill' && <><F l="Работы" v="бурение горизонтального участка" /><F l="Длина горизонтального участка" v="проект 520 м" /></>}
           {p && <><F l="Горизонт" v={p.hor} /><F l="Интервал перфорации" v={p.perf} /><F l="Забой" v={p.bottom} /><F l="Год ввода" v={p.spud} /></>}
           {p?.equip && <><F l="Оборудование" v={p.equip.model} /><F l="Привод" v={p.equip.drive} /><F l="Глубина спуска" v={p.equip.depth} /><F l="Наработка" v={`${p.equip.run} сут`} /></>}
-          {p?.tele && p.tele.map((x) => <F l={x.l} v={<span style={{ color: x.tone === 'bad' ? '#c9363c' : undefined }}>{x.v}{x.u ? ` ${x.u}` : ''}</span>} />)}
+          {p?.tele && p.tele.map((x) => <F l={x.l} v={<span style={{ color: x.tone === 'bad' ? 'var(--bad)' : undefined }}>{x.v}{x.u ? ` ${x.u}` : ''}</span>} />)}
         </Box>
       </Sect>
     </>
@@ -353,7 +353,7 @@ export function FieldPage() {
         </div>
 
         <Paper variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden', mb: 2 }}>
-          <Tabs value={mode} onChange={(e, v) => switchMode(v)} variant="scrollable" sx={{ px: 1, minHeight: 50, '& .MuiTab-root': { minHeight: 50, fontSize: 14, fontWeight: 600, textTransform: 'none', gap: 0.5 } }}>
+          <Tabs value={mode} onChange={(e, v) => switchMode(v)} variant="scrollable" sx={{ px: 1 }}>
             {MODES.map((m) => <Tab value={m.k} iconPosition="start" icon={<Icon n={m.ic} s={17} />} label={m.l} />)}
           </Tabs>
           <Metrics items={metrics[mode]} />
@@ -377,7 +377,7 @@ export function FieldPage() {
         <Paper id="fm-table" variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden', scrollMarginTop: 16 }}>
           {mode === 'plast' ? (
             <>
-              <Tabs value={sub} onChange={(e, v) => setSub(v)} sx={{ px: 1.5, borderBottom: 1, borderColor: 'divider', '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, fontSize: 14 } }}>
+              <Tabs value={sub} onChange={(e, v) => setSub(v)} sx={{ px: 1.5 }}>
                 <Tab value="blocks" label={`Участки · ${BLOCKS.length}`} />
                 <Tab value="inj" label={`Нагнетательный фонд · ${c.inj.length}`} />
               </Tabs>

@@ -14,6 +14,7 @@ import { WORKS, workState, signalsFor, takeSignal } from '../data/works.js';
 import { WellTable } from './Asset.jsx';
 import { CellsExplorer, MONTHS, PRES, COMP } from './forms_r4.jsx';
 import { p4State } from './chain.js';
+import { WellRepair } from './Repairs.jsx';
 import { ObjTabs, WellRegime, WellDesign, WellHistory, WellAround, WellDocs, BlockEnergy, BlockMeasures, BlockDocs } from './ObjTabs.jsx';
 
 import { Table, TableHead, TableBody, TableRow, TableCell } from '@mui/material';
@@ -81,17 +82,17 @@ export function WorkAction({ objId, s, compact }) {
   if (wid) {
     return (
       <div class={`workbar ${compact ? 'stack' : ''}`}>
-        <Icon n="flow" s={18} c="#1f5fd1" />
+        <Icon n="flow" s={18} c="var(--accent)" />
         <div class="grow"><b>{WORKS[wid].title}</b><div class="xs mu">{ws.finished ? 'завершена' : `стадия: ${ws.stages[ws.cur].title.toLowerCase()}`}</div></div>
         <Btn kind="primary" size="sm" href={`#/work/${wid}`}>Открыть работу</Btn>
       </div>
     );
   }
-  if (run) return <div class="workbar"><Icon n="flow" s={18} c="#1f5fd1" /><div class="grow"><b>{run.title}</b></div><Btn size="sm" href={`#/run/${run.id}`}>Открыть</Btn></div>;
+  if (run) return <div class="workbar"><Icon n="flow" s={18} c="var(--accent)" /><div class="grow"><b>{run.title}</b></div><Btn size="sm" href={`#/run/${run.id}`}>Открыть</Btn></div>;
   if (sig && sig.starts) {
     return (
       <div class={`workbar alert ${compact ? 'stack' : ''}`}>
-        <Icon n="warn" s={18} c="#c9363c" />
+        <Icon n="warn" s={18} c="var(--bad)" />
         <div class="grow"><b>{sig.title}</b>{!compact && <div class="xs mu">{sig.sub}</div>}</div>
         {role.value === 'cio' ? <Btn kind="primary" size="sm" onClick={() => { mutate((x) => takeSignal(x, sig.id)); go(`/work/${sig.starts}`); }}>Взять в работу</Btn> : <Badge tone="warn">передан ЦИО</Badge>}
       </div>
@@ -134,7 +135,7 @@ export function WellPage({ id }) {
         <Badge tone={k === 'work' || k === 'inj' ? 'ok' : k === 'alarm' ? 'bad' : k === 'warn' ? 'warn' : 'info'}>{STATUS_LABEL[k]}</Badge>
       </div>
       <WorkAction objId={id} s={s} />
-      {krs && !objWork(s, id).wid && workState(s, 'C1').exists && <div class="workbar"><Icon n="flow" s={18} c="#1f5fd1" /><div class="grow"><b>{WORKS.C1.title}</b></div><Btn size="sm" href="#/work/C1">Открыть работу</Btn></div>}
+      {krs && !objWork(s, id).wid && workState(s, 'C1').exists && <div class="workbar"><Icon n="flow" s={18} c="var(--accent)" /><div class="grow"><b>{WORKS.C1.title}</b></div><Btn size="sm" href="#/work/C1">Открыть работу</Btn></div>}
       <div style={{ marginTop: 14 }} />
       <ObjTabs value={tab} onChange={setTab} items={w.type === 'drill' ? [['ov', 'Обзор'], ['near', 'Окружение'], ['docs', 'Документы']] : [['ov', 'Обзор'], ['reg', w.type === 'inj' ? 'Режим закачки' : 'Режим и замеры'], ['des', 'Конструкция и оборудование'], ['hist', 'Ремонты и исследования'], ['near', 'Окружение'], ['docs', 'Документы']]} />
       {tab === 'reg' && <WellRegime w={w} k={k} p={p} s={s} />}
@@ -143,6 +144,7 @@ export function WellPage({ id }) {
       {tab === 'near' && <WellAround w={w} s={s} />}
       {tab === 'docs' && <WellDocs w={w} p={p} s={s} />}
       {tab === 'ov' && <>
+      <WellRepair id={w.id} />
       <div class="grid g2" style={{ marginBottom: 18 }}>
         <div class="col" style={{ gap: 14 }}>
           {diag && (
@@ -171,11 +173,11 @@ export function WellPage({ id }) {
       </div>
       {series ? (
         <Card title="Добыча нефти, т/сут" sub="Суточные данные ЦД добычи">
-          <LineChart h={230} w={1300} unit="т/сут" series={[{ name: 'Факт', color: '#1f5fd1', data: series.map((x) => ({ x: x.x, y: x.y || null })), area: true }, { name: 'Режим', color: '#128458', dash: true, data: series.map((x) => ({ x: x.x, y: x.plan })) }]} xFmt={(x) => `${d2(x.getDate())}.${d2(x.getMonth() + 1)}`} xTicks={10} yMin={0} />
+          <LineChart h={230} w={1300} unit="т/сут" series={[{ name: 'Факт', color: 'var(--accent)', data: series.map((x) => ({ x: x.x, y: x.y || null })), area: true }, { name: 'Режим', color: 'var(--ok)', dash: true, data: series.map((x) => ({ x: x.x, y: x.plan })) }]} xFmt={(x) => `${d2(x.getDate())}.${d2(x.getMonth() + 1)}`} xTicks={10} yMin={0} />
         </Card>
       ) : p.hist && (
         <Card title="Добыча за 12 месяцев" sub="Среднесуточные значения по месяцам">
-          <LineChart h={230} w={1300} series={[{ name: 'Нефть, т/сут', color: '#1f5fd1', data: p.hist.map((x) => ({ x: x.x, y: x.qO })), area: true }, { name: 'Жидкость, м³/сут', color: '#94a1b4', dash: true, data: p.hist.map((x) => ({ x: x.x, y: x.qL })) }]} xTicks={12} yMin={0} />
+          <LineChart h={230} w={1300} series={[{ name: 'Нефть, т/сут', color: 'var(--accent)', data: p.hist.map((x) => ({ x: x.x, y: x.qO })), area: true }, { name: 'Жидкость, м³/сут', color: 'var(--mu2)', dash: true, data: p.hist.map((x) => ({ x: x.x, y: x.qL })) }]} xTicks={12} yMin={0} />
         </Card>
       )}
       </>}
@@ -223,8 +225,8 @@ export function BlockPage() {
           <CellsExplorer k={p4.k} h={430} />
         </Card>
         <div class="col" style={{ gap: 18 }}>
-          <Card title="Пластовое давление, МПа"><LineChart h={190} w={560} unit="МПа" series={[{ name: 'Среднее по блоку', color: fin ? '#1f5fd1' : '#c9363c', data: months.map((m, i) => ({ x: m, y: pres[i] })), area: true, dots: true }]} xTicks={6} legend={false} /></Card>
-          <Card title="Компенсация отбора, %"><LineChart h={190} w={560} unit="%" series={[{ name: 'Факт', color: '#1f5fd1', data: months.map((m, i) => ({ x: m, y: comp[i] })), dots: true }, { name: 'Норматив', color: '#128458', dash: true, data: months.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} digits={0} /></Card>
+          <Card title="Пластовое давление, МПа"><LineChart h={190} w={560} unit="МПа" series={[{ name: 'Среднее по блоку', color: fin ? 'var(--accent)' : 'var(--bad)', data: months.map((m, i) => ({ x: m, y: pres[i] })), area: true, dots: true }]} xTicks={6} legend={false} /></Card>
+          <Card title="Компенсация отбора, %"><LineChart h={190} w={560} unit="%" series={[{ name: 'Факт', color: 'var(--accent)', data: months.map((m, i) => ({ x: m, y: comp[i] })), dots: true }, { name: 'Норматив', color: 'var(--ok)', dash: true, data: months.map((m) => ({ x: m, y: 100 })) }]} xTicks={6} digits={0} /></Card>
         </div>
       </div>}
     </div>

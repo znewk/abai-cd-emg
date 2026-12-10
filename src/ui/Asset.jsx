@@ -41,7 +41,7 @@ const VIEW = { well: 'well', plast: 'plast', prod: 'prod', infra: 'infra', data:
 
 export function TwinPage({ id }) {
   const s = st.value;
-  const T = id === 'data' ? { ...DATA_LAYER, icon: 'data', color: '#128458', owner: 'Служба данных ЦИО · КМГИ', procs: ['Д1'] } : TWINS[id];
+  const T = id === 'data' ? { ...DATA_LAYER, icon: 'data', color: 'var(--ok)', owner: 'Служба данных ЦИО · КМГИ', procs: ['Д1'] } : TWINS[id];
   const [focus, setFocus] = useState(id === 'well' ? 'w4521' : 'w2117');
   const [view, setView] = useState(id === 'plast' ? 'blk' : VIEW[id]);
   const [layer, setLayer] = useState(id === 'plast' ? 'pres' : 'sat');
@@ -72,7 +72,7 @@ export function TwinPage({ id }) {
                 <Tabs value={layer} onChange={setLayer} items={[['pres', 'Изобары'], ['sat', 'Нефтенасыщенность']]} />
                 <Tabs value={cellsOn ? 'on' : 'off'} onChange={(v) => setCellsOn(v === 'on')} items={[['on', 'Ячейки заводнения'], ['off', 'Без ячеек']]} />
               </>}
-              {withWells && view === 'well' && <Btn size="sm" href={`#/object/${focus}`} style={{ background: 'rgba(255,255,255,.92)' }}>Карточка скв. {WELL[focus]?.num}</Btn>}
+              {withWells && view === 'well' && <Btn size="sm" href={`#/object/${focus}`} style={{ background: 'var(--glass)' }}>Карточка скв. {WELL[focus]?.num}</Btn>}
             </Field3D>
           </div>
         </Card>
@@ -80,7 +80,7 @@ export function TwinPage({ id }) {
           <div class="grid g2" style={{ gap: 12 }}>{twinKpis(id, s).map((k) => <Kpi {...k} />)}</div>
           <Spr><Card title="Что даёт двойник">
             <div class="col" style={{ gap: 9 }}>
-              {GIVES[id].map((g) => <div class="row" style={{ alignItems: 'flex-start' }}><Icon n="check" s={18} c="#128458" w={2.2} /><span style={{ fontSize: 14.5 }}>{g}</span></div>)}
+              {GIVES[id].map((g) => <div class="row" style={{ alignItems: 'flex-start' }}><Icon n="check" s={18} c="var(--ok)" w={2.2} /><span style={{ fontSize: 14.5 }}>{g}</span></div>)}
             </div>
           </Card></Spr>
         </div>
@@ -97,7 +97,7 @@ export function TwinPage({ id }) {
               const sy = SYSTEMS[m];
               return (
                 <div class="tile">
-                  <span class="ic" style={{ background: '#e9f0fd', color: '#1f5fd1' }}><Icon n={sy.group === 'data' ? 'data' : 'layers'} /></span>
+                  <span class="ic" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n={sy.group === 'data' ? 'data' : 'layers'} /></span>
                   <div class="grow"><b>{sysLabel(m)}</b><span>{sy.desc}</span></div>
                 </div>
               );
@@ -130,7 +130,7 @@ export function TwinPage({ id }) {
           <div class="list" style={{ marginTop: 8 }}>
             {ai.length === 0 && <Empty>ИИ-элементов в процессах нет</Empty>}
             {ai.map((a) => (
-              <a class="li" href={`#/ai/${encodeURIComponent(a.code)}`}><span class="ticon" style={{ background: '#f0ebfc', color: '#6544c7' }}><Icon n="ai" /></span><div class="grow"><div class="t">{a.name}</div><div class="s">{a.does || a.steps}</div></div><AiBadge a={a} /></a>
+              <a class="li" href={`#/ai/${encodeURIComponent(a.code)}`}><span class="ticon" style={{ background: 'var(--ai-soft)', color: 'var(--ai)' }}><Icon n="ai" /></span><div class="grow"><div class="t">{a.name}</div><div class="s">{a.does || a.steps}</div></div><AiBadge a={a} /></a>
             ))}
           </div>
         </Card>}
@@ -169,7 +169,7 @@ export function FieldPage() {
                   <a class="li" href={`#/object/${w.id}`} style={{ padding: '9px 16px' }}>
                     <span class="dot" style={{ background: STATUS_COLOR[k], width: 10, height: 10 }} />
                     <div class="grow"><div class="t" style={{ fontSize: 14 }}>скв. {w.num}</div><div class="s">{STATUS_LABEL[k]} · {w.gno} · {fmtNum(wellNow(w, k).qO, 1)} т/сут</div></div>
-                    <Icon n="chev" s={15} c="#94a1b4" />
+                    <Icon n="chev" s={15} c="var(--mu2)" />
                   </a>
                 );
               })}
@@ -257,7 +257,7 @@ export function ObjectPage({ id }) {
       </div>
       {series && (
         <Card title="Добыча нефти, т/сут" sub="Суточные данные ЦД добычи">
-          <LineChart h={220} w={1300} series={[{ name: 'Факт', color: '#1f5fd1', data: series.map((p) => ({ x: p.x, y: p.y || null })), area: true }, { name: 'Режим', color: '#128458', dash: true, data: series.map((p) => ({ x: p.x, y: p.plan })) }]} xFmt={(x) => `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}`} xTicks={10} yMin={0} />
+          <LineChart h={220} w={1300} series={[{ name: 'Факт', color: 'var(--accent)', data: series.map((p) => ({ x: p.x, y: p.y || null })), area: true }, { name: 'Режим', color: 'var(--ok)', dash: true, data: series.map((p) => ({ x: p.x, y: p.plan })) }]} xFmt={(x) => `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}`} xTicks={10} yMin={0} />
         </Card>
       )}
     </div>

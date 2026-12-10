@@ -49,7 +49,7 @@ export function RouteMap({ items, s }) {
             <TableRow>
               <TableCell className="rl">
                 <div class="row" style={{ gap: 8 }}>
-                  {rk === 'sys' ? <span class="av" style={{ width: 26, height: 26, background: '#fff', border: '2px solid #b9c8e0', color: '#1f5fd1', borderRadius: 8 }}><Icon n="gear" s={13} /></span> : <Avatar role={rk} s={26} />}
+                  {rk === 'sys' ? <span class="av" style={{ width: 26, height: 26, background: 'var(--card)', border: '2px solid var(--line3)', color: 'var(--accent)', borderRadius: 8 }}><Icon n="gear" s={13} /></span> : <Avatar role={rk} s={26} />}
                   <span>{rk === 'sys' ? 'Система / внешние' : ROLES[rk].name}</span>
                 </div>
               </TableCell>
@@ -60,7 +60,7 @@ export function RouteMap({ items, s }) {
                 return (
                   <TableCell>
                     <div class={`rstep ${cls}`} title={`${x.n.code} ${x.n.title}`} onClick={() => x.kind !== 'next' && go(`/task/${x.r.id}/${x.n.id}`)} style={{ cursor: x.kind !== 'next' ? 'pointer' : 'default' }}>
-                      <div class="k">{x.kind === 'done' ? <Icon n="check" s={11} c="#128458" w={2.4} /> : x.kind === 'cur' ? <span class="dot" style={{ background: '#1f5fd1' }} /> : x.kind === 'wait' ? <Icon n="clock" s={11} /> : null}{isSpr() ? x.n.code : ''}{x.kind === 'done' && <span class="sp">{fmtWhen(x.h.t, s.clock).replace('сегодня ', '')}</span>}</div>
+                      <div class="k">{x.kind === 'done' ? <Icon n="check" s={11} c="var(--ok)" w={2.4} /> : x.kind === 'cur' ? <span class="dot" style={{ background: 'var(--accent)' }} /> : x.kind === 'wait' ? <Icon n="clock" s={11} /> : null}{isSpr() ? x.n.code : ''}{x.kind === 'done' && <span class="sp">{fmtWhen(x.h.t, s.clock).replace('сегодня ', '')}</span>}</div>
                       <div>{x.n.title.length > 62 ? x.n.title.slice(0, 60) + '…' : x.n.title}</div>
                     </div>
                   </TableCell>
@@ -80,9 +80,9 @@ function Stages({ chainId }) {
   return (
     <div class="grid" style={{ gridTemplateColumns: `repeat(${c.total}, 1fr)`, gap: 10 }}>
       {c.stages.map((x, i) => (
-        <div class="card" style={{ padding: '12px 14px', borderColor: x.cur ? '#1f5fd1' : x.done ? '#c5e8d6' : '', background: x.done ? '#f5fbf8' : x.cur ? '#f4f8ff' : '#fff', opacity: x.done || x.cur ? 1 : 0.7 }}>
+        <div class="card" style={{ padding: '12px 14px', borderColor: x.cur ? 'var(--accent)' : x.done ? 'var(--ok-line)' : '', background: x.done ? 'var(--ok-soft)' : x.cur ? 'var(--hover)' : 'var(--card)', opacity: x.done || x.cur ? 1 : 0.7 }}>
           <div class="row" style={{ gap: 8 }}>
-            <span class="av" style={{ width: 24, height: 24, borderRadius: 12, fontSize: 12, background: x.done ? '#128458' : x.cur ? '#1f5fd1' : '#c7d1e0' }}>{x.done ? <Icon n="check" s={13} c="#fff" w={2.4} /> : i + 1}</span>
+            <span class="av" style={{ width: 24, height: 24, borderRadius: 12, fontSize: 12, background: x.done ? 'var(--ok)' : x.cur ? 'var(--accent)' : '#c7d1e0' }}>{x.done ? <Icon n="check" s={13} c="#fff" w={2.4} /> : i + 1}</span>
             {x.cur && <Badge tone="info">сейчас</Badge>}
           </div>
           <div class="b" style={{ marginTop: 8, fontSize: 14 }}>{x.title}</div>
@@ -132,7 +132,7 @@ export function RunPage({ id, chain }) {
           <h1>{ch ? ch.title : run.title}</h1>
           <div class="lead">{ch && isSpr() ? ch.lead : `${o.name} · ${o.sub}`}</div>
         </div>
-        {first && last && <div class="small mu" style={{ textAlign: 'right' }}>выполнено шагов: <b class="num" style={{ color: '#0e1c33' }}>{doneN}</b><br />{fmtWhen(first.t, s.clock)} — {fmtWhen(last.t, s.clock)} · {fmtDur(last.t - first.t)}</div>}
+        {first && last && <div class="small mu" style={{ textAlign: 'right' }}>выполнено шагов: <b class="num" style={{ color: 'var(--ink)' }}>{doneN}</b><br />{fmtWhen(first.t, s.clock)} — {fmtWhen(last.t, s.clock)} · {fmtDur(last.t - first.t)}</div>}
       </div>
       {ch && <div style={{ marginBottom: 18 }}><Stages chainId={run.chain} /></div>}
       {(() => {

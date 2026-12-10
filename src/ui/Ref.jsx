@@ -69,12 +69,12 @@ export function Bpmn({ p, hi, onPick, scale = 1 }) {
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style={{ fill: '#7d8aa0' }} /></marker>
       </defs>
-      <rect x={off} y="0" width={W - off} height={H} fill="#fff" stroke="#c9d3e3" />
+      <rect x={off} y="0" width={W - off} height={H} fill="var(--card)" stroke="#c9d3e3" />
       {p.lanes.map((l) => {
         const r = roleOf(l.role);
         return (
           <g>
-            <rect x={off} y={l.y} width={W - off} height={l.h} fill={l.role === 'ext' ? '#fafbfc' : '#fff'} stroke="#dbe3ef" />
+            <rect x={off} y={l.y} width={W - off} height={l.h} fill={l.role === 'ext' ? 'var(--surface)' : '#fff'} stroke="var(--line3)" />
             <rect x={off} y={l.y} width="30" height={l.h} fill={r.color} opacity="0.12" />
             <rect x={off} y={l.y} width="4" height={l.h} fill={r.color} />
             <text transform={`translate(${off + 19} ${l.y + l.h / 2}) rotate(-90)`} text-anchor="middle" font-size="12" font-weight="600" fill="#33435c">{l.name.length > Math.floor(l.h / 7) ? l.name.slice(0, Math.floor(l.h / 7)) + '…' : l.name}</text>
@@ -87,7 +87,7 @@ export function Bpmn({ p, hi, onPick, scale = 1 }) {
         const m = f.wp[0], m2 = f.wp[1];
         return (
           <g>
-            <path d={d} fill="none" stroke="#8a97ab" stroke-width="1.3" marker-end="url(#ar)" />
+            <path d={d} fill="none" stroke="var(--mu)" stroke-width="1.3" marker-end="url(#ar)" />
             {f.label && <text x={(m[0] + m2[0]) / 2 + 4} y={(m[1] + m2[1]) / 2 - 4} font-size="10.5" fill="#46566e" font-weight="600">{f.label}</text>}
           </g>
         );
@@ -100,12 +100,12 @@ export function Bpmn({ p, hi, onPick, scale = 1 }) {
           const lines = wrap(n.title, n.w).slice(0, Math.floor((n.h - 10) / 12));
           return (
             <g style={{ cursor: 'pointer' }} onClick={() => onPick && onPick(n.code)}>
-              <rect x={n.x} y={n.y} width={n.w} height={n.h} rx="8" fill={on ? '#e9f0fd' : '#fff'} stroke={on ? '#1f5fd1' : r.color} stroke-width={on ? 3 : 1.4} />
-              {n.type === 'serviceTask' && <text x={n.x + 5} y={n.y + 12} font-size="11" fill="#1f5fd1">⚙</text>}
-              {n.type === 'manualTask' && <text x={n.x + 5} y={n.y + 12} font-size="11" fill="#b0700a">✋</text>}
-              {ai && <text x={n.x + n.w - 13} y={n.y + 13} font-size="12" fill="#6544c7">✦</text>}
-              <text x={n.x + n.w / 2} y={n.y + 13} font-size="9.5" fill="#6a7990" text-anchor="middle" font-weight="700">{n.code}</text>
-              {lines.map((ln, i) => <text x={n.x + n.w / 2} y={n.y + 26 + i * 11.5} font-size="10" fill="#0e1c33" text-anchor="middle">{ln}</text>)}
+              <rect x={n.x} y={n.y} width={n.w} height={n.h} rx="8" fill={on ? 'var(--accent-soft)' : '#fff'} stroke={on ? 'var(--accent)' : r.color} stroke-width={on ? 3 : 1.4} />
+              {n.type === 'serviceTask' && <text x={n.x + 5} y={n.y + 12} font-size="11" fill="var(--accent)">⚙</text>}
+              {n.type === 'manualTask' && <text x={n.x + 5} y={n.y + 12} font-size="11" fill="var(--warn)">✋</text>}
+              {ai && <text x={n.x + n.w - 13} y={n.y + 13} font-size="12" fill="var(--ai)">✦</text>}
+              <text x={n.x + n.w / 2} y={n.y + 13} font-size="9.5" fill="var(--mu)" text-anchor="middle" font-weight="700">{n.code}</text>
+              {lines.map((ln, i) => <text x={n.x + n.w / 2} y={n.y + 26 + i * 11.5} font-size="10" fill="var(--ink)" text-anchor="middle">{ln}</text>)}
             </g>
           );
         }
@@ -113,7 +113,7 @@ export function Bpmn({ p, hi, onPick, scale = 1 }) {
           const cx = n.x + n.w / 2, cy = n.y + n.h / 2, rr = n.w / 2;
           return (
             <g>
-              <path d={`M${cx},${cy - rr}L${cx + rr},${cy}L${cx},${cy + rr}L${cx - rr},${cy}Z`} fill="#fff8e6" stroke="#c48a12" stroke-width="1.4" />
+              <path d={`M${cx},${cy - rr}L${cx + rr},${cy}L${cx},${cy + rr}L${cx - rr},${cy}Z`} fill="var(--warn-soft)" stroke="#c48a12" stroke-width="1.4" />
               <text x={cx} y={cy + 4} font-size="13" text-anchor="middle" fill="#9a6a08">{n.type === 'parallelGateway' ? '+' : n.type === 'inclusiveGateway' ? '○' : '×'}</text>
               {n.name && wrap(n.name, 150).slice(0, 3).map((ln, i) => <text x={cx} y={n.y - 6 - (Math.min(3, wrap(n.name, 150).length) - 1 - i) * 11} font-size="9.5" fill="#6a5210" text-anchor="middle">{ln}</text>)}
             </g>
@@ -122,8 +122,8 @@ export function Bpmn({ p, hi, onPick, scale = 1 }) {
         const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
         return (
           <g>
-            <circle cx={cx} cy={cy} r={n.w / 2} fill="#fff" stroke={n.ev === 'end' ? '#c9363c' : n.ev === 'start' ? '#128458' : '#6a7990'} stroke-width={n.ev === 'end' ? 3 : 1.6} />
-            {n.ev === 'link' && <text x={cx} y={cy + 4} font-size="11" text-anchor="middle" fill="#6a7990">➜</text>}
+            <circle cx={cx} cy={cy} r={n.w / 2} fill="var(--card)" stroke={n.ev === 'end' ? 'var(--bad)' : n.ev === 'start' ? 'var(--ok)' : 'var(--mu)'} stroke-width={n.ev === 'end' ? 3 : 1.6} />
+            {n.ev === 'link' && <text x={cx} y={cy + 4} font-size="11" text-anchor="middle" fill="var(--mu)">➜</text>}
             {n.name && wrap(n.name, 140).slice(0, 3).map((ln, i) => <text x={cx} y={n.y + n.h + 12 + i * 11} font-size="9.5" fill="#46566e" text-anchor="middle">{ln}</text>)}
           </g>
         );
@@ -167,7 +167,7 @@ export function ProcessPage({ code }) {
           <TableHead><TableRow><TableCell style={{ width: 70 }}>Шаг</TableCell><TableCell>Содержание</TableCell><TableCell>Исполнитель</TableCell><TableCell>Системы</TableCell><TableCell>ИИ</TableCell></TableRow></TableHead>
           <TableBody>
             {tasks.map((n) => (
-              <TableRow className="click" onClick={() => pick(n.code)} style={{ background: n.code === hi ? '#f1f6ff' : '' }}>
+              <TableRow className="click" onClick={() => pick(n.code)} style={{ background: n.code === hi ? 'var(--hover)' : '' }}>
                 <TableCell className="b">{n.code}</TableCell>
                 <TableCell>{n.title}<div class="xs mu">{n.type === 'serviceTask' ? 'выполняет система' : n.type === 'manualTask' ? 'ручная операция' : 'действие в системе'}</div></TableCell>
                 <TableCell><RoleTag role={n.role} /></TableCell>
@@ -225,7 +225,7 @@ export function AiCard({ code }) {
   return (
     <div class="page">
       <div class="ph">
-        <span class="av" style={{ width: 52, height: 52, borderRadius: 14, background: '#6544c7' }}><Icon n="ai" s={26} c="#fff" /></span>
+        <span class="av" style={{ width: 52, height: 52, borderRadius: 14, background: 'var(--ai)' }}><Icon n="ai" s={26} c="#fff" /></span>
         <div class="grow">
           <div class="row wrap" style={{ gap: 8, marginBottom: 6 }}>
             <span class="bdg info">{a.code}</span><AiBadge a={a} />{a.cls && <span class="bdg line">{a.cls}</span>}
@@ -302,7 +302,7 @@ export function AiCard({ code }) {
           ) : <Card title="Гипотеза эффекта"><span class="small mu">Гипотеза по элементу в источнике не сформулирована.</span></Card>}
           {a.q && a.q.length > 0 && (
             <Card title="Открытые вопросы">
-              <div class="col" style={{ gap: 6 }}>{a.q.map((x) => <div class="row small" style={{ alignItems: 'flex-start' }}><Icon n="info" s={15} c="#b0700a" />{x}</div>)}</div>
+              <div class="col" style={{ gap: 6 }}>{a.q.map((x) => <div class="row small" style={{ alignItems: 'flex-start' }}><Icon n="info" s={15} c="var(--warn)" />{x}</div>)}</div>
             </Card>
           )}
         </div>

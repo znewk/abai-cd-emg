@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { Card, Kpi, Badge, Btn, Avatar, Link, Empty, Tabs, fmtWhen, fmtNum, isSpr } from './kit.jsx';
 import { MetricRow, deskMetrics } from './Metric.jsx';
+import { LossSummary } from './Analytics.jsx';
 import { Icon } from './icons.jsx';
 import { Field3D } from './Field3D.jsx';
 import { kpis } from './Home.jsx';
@@ -68,7 +69,7 @@ function Programs({ s }) {
       <div class="list" style={{ marginTop: 8 }}>
         {rows.map((x) => (
           <a class="li" href={x.href ? '#' + x.href : undefined}>
-            <span class="dot" style={{ width: 10, height: 10, background: x.tone === 'ok' ? '#128458' : x.tone === 'warn' ? '#e7a01b' : '#1f5fd1' }} />
+            <span class="dot" style={{ width: 10, height: 10, background: x.tone === 'ok' ? 'var(--ok)' : x.tone === 'warn' ? 'var(--abai-ui-warning)' : 'var(--accent)' }} />
             <div class="grow"><div class="t">{x.t}</div><div class="s">{x.s}</div></div>
             <b class="num">{x.v}</b>
           </a>
@@ -80,7 +81,7 @@ function Programs({ s }) {
 
 // ---------- Очередь «Требует действий» ----------
 const TWIN_MODE = { prod: 'prod', plast: 'plast', infra: 'infra', well: 'well' };
-const SEV = { high: '#e5484d', mid: '#e7a01b', low: '#2e9d6c' };
+const SEV = { high: 'var(--abai-ui-danger)', mid: 'var(--abai-ui-warning)', low: 'var(--abai-ui-success)' };
 function SignalLine({ g, s, canTake }) {
   const onMap = `/field?mode=${TWIN_MODE[g.twin] || 'overview'}${g.obj && !g.obj.startsWith('pipe') ? `&sel=${g.obj}` : ''}`;
   return (
@@ -101,7 +102,7 @@ function SignalLine({ g, s, canTake }) {
 function TakenLine({ g, s }) {
   return (
     <a class="qrow muted" href={'#' + (g.wid ? `/work/${g.wid}` : g.run ? `/run/${g.run.id}` : '/works')}>
-      <span class="dot" style={{ background: '#a3afc2', width: 9, height: 9, marginTop: 6 }} />
+      <span class="dot" style={{ background: 'var(--mu2)', width: 9, height: 9, marginTop: 6 }} />
       <div class="grow"><div class="t">{g.title}</div><div class="xs mu" style={{ marginTop: 2 }}>{g.src} · {fmtWhen(g.at, s.clock)}</div></div>
       <Badge tone="info">в работе</Badge>
     </a>
@@ -169,7 +170,7 @@ function WorksTable({ s, me, title = 'Работы в ходу' }) {
   const days = (t) => { const d = Math.max(0, Math.round((s.clock - t) / 86400000)); return d === 0 ? 'сегодня' : `${d} сут`; };
   return (
     <Card title={title} pad0 right={<div class="row" style={{ gap: 10 }}><Tabs value={tab} onChange={setTab} items={[['mine', `С моим участием · ${all.filter((w) => w.roles.includes(me)).length}`], ['all', `Все · ${all.length}`]]} /><Link to="/works" class="btn ghost sm">Реестр работ <Icon n="arrow" s={14} /></Link></div>}>
-      <Table size="small" sx={{ mt: 1, '& td, & th': { borderColor: '#eef2f7' }, '& th': { color: 'text.secondary', fontSize: 11.5, fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.04em', bgcolor: '#fafbfd' } }}>
+      <Table size="small" sx={{ mt: 1, '& td, & th': { borderColor: 'var(--line2)' }, '& th': { color: 'text.secondary', fontSize: 11.5, fontWeight: 650, textTransform: 'uppercase', letterSpacing: '.04em', bgcolor: 'var(--surface)' } }}>
         <TableHead><TableRow><TableCell sx={{ pl: 2.5 }}>Работа</TableCell><TableCell>Ход</TableCell><TableCell>Сейчас</TableCell><TableCell>В работе</TableCell><TableCell>Участники</TableCell></TableRow></TableHead>
         <TableBody>
           {list.map((w) => (
@@ -204,6 +205,7 @@ function DeskCio() {
     <div class="page">
       <Head title="Операционная картина актива" />
       <MetricRow items={[m.prod, m.loss, m.compF, m.dev]} />
+      <LossSummary s={s} />
       <Row2>
         <ActionQueue tabs={[{ k: 'sig', l: 'Новые сигналы', n: q.sig.length, body: q.L.sig(true) }, { k: 'inbox', l: 'Мои поручения', n: q.inbox.length, body: q.L.inbox(q.inbox) }, { k: 'wait', l: 'Ждут других', n: q.waiting.length, body: q.L.wait }]} />
         <AssetCard />
@@ -221,11 +223,12 @@ function DeskDzo() {
   const appr = q.inbox.filter((x) => x.approval);
   const other = q.inbox.filter((x) => !x.approval);
   const dec = { label: 'Ждут моего решения', value: appr.length, to: '/inbox', tone: appr.length ? 'bad' : 'ok', foot: `согласования и утверждения · поручений ${other.length}`,
-    why: appr.length ? appr.slice(0, 3).map((it) => ({ dot: '#e7a01b', t: it.title, to: it.kind === 'act' ? `/work/${it.wid}?act=${it.aid}` : `/task/${it.runId}/${it.nodeId}` })) : [{ dot: '#128458', t: 'Решений не требуется' }] };
+    why: appr.length ? appr.slice(0, 3).map((it) => ({ dot: 'var(--abai-ui-warning)', t: it.title, to: it.kind === 'act' ? `/work/${it.wid}?act=${it.aid}` : `/task/${it.runId}/${it.nodeId}` })) : [{ dot: 'var(--ok)', t: 'Решений не требуется' }] };
   return (
     <div class="page">
       <Head title="Состояние актива" />
       <MetricRow items={[m.prod, dec, m.compF, m.loss]} />
+      <LossSummary s={s} />
       <Row2>
         <ActionQueue tabs={[
           { k: 'dec', l: 'Ждут решения', n: appr.length, body: appr.length ? appr.map((it) => <Decision it={it} s={s} />) : <Empty>Решений не требуется</Empty> },
@@ -271,6 +274,7 @@ function DeskKmg() {
     <div class="page">
       <Head title="Портфель · АО «Эмбамунайгаз»" />
       {isSpr() ? <div class="grid g4" style={{ marginBottom: 18 }}>{kpis('kmg', s).map((k) => <Kpi {...k} />)}</div> : <MetricRow items={[m.prod, m.loss, m.compF, m.dev]} />}
+      <LossSummary s={s} />
       <Row2>
         <ActionQueue tabs={[{ k: 'inbox', l: 'Ждёт решения КМГ', n: q.inbox.length, body: q.L.inbox(q.inbox, 'Решений не требуется') }, { k: 'ctrl', l: 'Работы ДЗО', n: ctrl.length, body: <div class="list">{ctrl.map((w) => <WorkRow w={w} />)}</div> }, { k: 'sig', l: 'Сигналы актива', n: q.sig.length, body: q.L.sig(false) }]} />
         <AssetCard mode="overview" sub="Восточный Молдабек · пилот ЦД" />
@@ -288,10 +292,10 @@ function DeskExpert({ title }) {
   const models = Object.values(OBJ).filter((o) => o.kind === 'model' || (me === 'pi' && o.id === 'w4530'));
   const mine = worksList(s).filter((w) => !w.finished && w.roles.includes(me));
   const ms = [
-    { label: me === 'kmgi' ? 'Экспертизы и поручения' : 'Поручения', value: q.inbox.length, to: '/inbox', tone: q.inbox.length ? 'warn' : 'ok', foot: 'срок экспертизы — 5 рабочих дней', why: q.inbox.slice(0, 3).map((it) => ({ dot: '#e7a01b', t: it.title, to: it.kind === 'act' ? `/work/${it.wid}?act=${it.aid}` : `/task/${it.runId}/${it.nodeId}` })) },
-    { label: 'Работы с моим участием', value: mine.length, to: '/works', foot: 'в ходу по активу', why: mine.slice(0, 3).map((w) => ({ dot: '#1f5fd1', t: w.title, to: w.href })) },
-    { label: 'Модели на сопровождении', value: models.length, foot: 'актуализация и адаптация', why: models.slice(0, 3).map((o) => ({ dot: '#6544c7', t: o.name })) },
-    { label: 'Средний срок рассмотрения', value: '3,2', unit: 'сут', tone: 'ok', foot: 'норматив 5 сут · за квартал', why: [{ dot: '#128458', t: 'Просроченных экспертиз нет' }] },
+    { label: me === 'kmgi' ? 'Экспертизы и поручения' : 'Поручения', value: q.inbox.length, to: '/inbox', tone: q.inbox.length ? 'warn' : 'ok', foot: 'срок экспертизы — 5 рабочих дней', why: q.inbox.slice(0, 3).map((it) => ({ dot: 'var(--abai-ui-warning)', t: it.title, to: it.kind === 'act' ? `/work/${it.wid}?act=${it.aid}` : `/task/${it.runId}/${it.nodeId}` })) },
+    { label: 'Работы с моим участием', value: mine.length, to: '/works', foot: 'в ходу по активу', why: mine.slice(0, 3).map((w) => ({ dot: 'var(--accent)', t: w.title, to: w.href })) },
+    { label: 'Модели на сопровождении', value: models.length, foot: 'актуализация и адаптация', why: models.slice(0, 3).map((o) => ({ dot: 'var(--ai)', t: o.name })) },
+    { label: 'Средний срок рассмотрения', value: '3,2', unit: 'сут', tone: 'ok', foot: 'норматив 5 сут · за квартал', why: [{ dot: 'var(--ok)', t: 'Просроченных экспертиз нет' }] },
   ];
   return (
     <div class="page">
@@ -353,19 +357,19 @@ function DeskContractor() {
   const list = orders.filter((o) => tab === 'all' || (tab === 'need' ? o.need : tab === 'wait' ? o.wait : o.done));
   const krs = orders.find((o) => o.key === 'C1krs');
   const brig = [
-    { n: 'КРС-4', st: !krs ? 'свободна · окно с 03.12' : krs.status === 'Новая' ? 'резерв под нагн. скв. 2244' : krs.done ? 'свободна' : krs.status === 'Запланирована' ? 'переезд на нагн. скв. 2244' : 'нагн. скв. 2244 · КРС', tone: krs && !krs.done ? '#1f5fd1' : '#2e9d6c' },
-    { n: 'КРС-2', st: 'скв. 1405 · капитальный ремонт', tone: '#1f5fd1' },
-    { n: 'ТРС-3', st: 'скв. 1088 · текущий ремонт', tone: '#1f5fd1' },
-    { n: 'ТРС-1', st: 'переезд · 6 км', tone: '#e7a01b' },
-    { n: 'ZJ-40', st: 'скв. 4521 · бурение горизонтального участка', tone: '#1f5fd1' },
+    { n: 'КРС-4', st: !krs ? 'свободна · окно с 03.12' : krs.status === 'Новая' ? 'резерв под нагн. скв. 2244' : krs.done ? 'свободна' : krs.status === 'Запланирована' ? 'переезд на нагн. скв. 2244' : 'нагн. скв. 2244 · КРС', tone: krs && !krs.done ? 'var(--accent)' : 'var(--abai-ui-success)' },
+    { n: 'КРС-2', st: 'скв. 1405 · капитальный ремонт', tone: 'var(--accent)' },
+    { n: 'ТРС-3', st: 'скв. 1088 · текущий ремонт', tone: 'var(--accent)' },
+    { n: 'ТРС-1', st: 'переезд · 6 км', tone: 'var(--abai-ui-warning)' },
+    { n: 'ZJ-40', st: 'скв. 4521 · бурение горизонтального участка', tone: 'var(--accent)' },
   ];
   const feed = orders.flatMap((o) => [{ t: o.t0, t1: 'Поступила заявка от АО «Эмбамунайгаз»', o }, ...o.ev.map((e) => ({ ...e, o }))]).filter((e) => e.t && isFinite(e.t)).sort((a, b) => b.t - a.t).slice(0, 8);
   const due = (o) => (o.since ? fmtWhen(o.since + 24 * 3600000, s.clock) : '—');
   const ms = [
-    { label: 'Требуют действия', value: need.length, tone: need.length ? 'bad' : 'ok', foot: 'принять, отчитаться, подписать', why: need.slice(0, 3).map((o) => ({ dot: '#e7a01b', t: `${o.title}: ${o.need.toLowerCase()}`, to: o.href })) },
-    { label: 'Заявки в работе', value: act.length, foot: 'заказчик — АО «Эмбамунайгаз»', parts: [{ l: 'Требуют действия', n: need.length, c: '#e7a01b', to: '/' }, { l: 'У заказчика', n: act.length - need.length, c: '#5b6ee8', to: '/' }].filter((x) => x.n), why: [{ dot: '#e7a01b', t: 'Требуют действия', v: String(need.length) }, { dot: '#5b6ee8', t: 'На стороне заказчика', v: String(act.length - need.length) }] },
+    { label: 'Требуют действия', value: need.length, tone: need.length ? 'bad' : 'ok', foot: 'принять, отчитаться, подписать', why: need.slice(0, 3).map((o) => ({ dot: 'var(--abai-ui-warning)', t: `${o.title}: ${o.need.toLowerCase()}`, to: o.href })) },
+    { label: 'Заявки в работе', value: act.length, foot: 'заказчик — АО «Эмбамунайгаз»', parts: [{ l: 'Требуют действия', n: need.length, c: 'var(--abai-ui-warning)', to: '/' }, { l: 'У заказчика', n: act.length - need.length, c: '#5b6ee8', to: '/' }].filter((x) => x.n), why: [{ dot: 'var(--abai-ui-warning)', t: 'Требуют действия', v: String(need.length) }, { dot: '#5b6ee8', t: 'На стороне заказчика', v: String(act.length - need.length) }] },
     { label: 'Бригады на объектах', value: brig.filter((b) => !/свободна|переезд/.test(b.st)).length, unit: `из ${brig.length}`, foot: 'данные с агрегатов АПК ДЭЛ-140/150 онлайн', why: brig.slice(0, 3).map((b) => ({ dot: b.tone, t: `${b.n} · ${b.st}` })) },
-    { label: 'Акты на подписании', value: orders.filter((o) => o.need && /акт/i.test(o.needT || '')).length, foot: 'АВР формируется по факту операций · АВР+', why: [{ dot: '#8a97ab', t: 'Подписание ЭЦП в кабинете' }] },
+    { label: 'Акты на подписании', value: orders.filter((o) => o.need && /акт/i.test(o.needT || '')).length, foot: 'АВР формируется по факту операций · АВР+', why: [{ dot: 'var(--mu)', t: 'Подписание ЭЦП в кабинете' }] },
   ];
   return (
     <div class="page">
@@ -423,7 +427,7 @@ function RefProcs() {
             <a class="li" href={`#/process/${encodeURIComponent(code)}`}>
               <span class="bdg info" style={{ minWidth: 46, justifyContent: 'center' }}>{code}</span>
               <div class="grow"><div class="t">{procName(code)}</div><div class="s">{my} {my === 1 ? 'шаг' : my < 5 ? 'шага' : 'шагов'} роли из {procStats(p).steps}</div></div>
-              <Icon n="chev" s={16} c="#94a1b4" />
+              <Icon n="chev" s={16} c="var(--mu2)" />
             </a>
           );
         })}

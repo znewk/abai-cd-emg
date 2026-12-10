@@ -1,0 +1,162 @@
+:root,
+[data-theme='dark'] {
+  --abai-ui-bg-0: #0a0d14;
+  --abai-ui-bg-1: #0f1320;
+  --abai-ui-bg-2: #141824;
+  --abai-ui-bg-3: #1a1f2e;
+  --abai-ui-bg-4: #1f2538;
+  --abai-ui-bg-5: #252c42;
+  --abai-ui-bg-6: #2d364f;
+  --abai-ui-border-1: rgba(255, 255, 255, 0.06);
+  --abai-ui-border-2: rgba(255, 255, 255, 0.1);
+  --abai-ui-border-accent: rgba(58, 130, 220, 0.35);
+  --abai-ui-text-1: #e2e6f0;
+  --abai-ui-text-2: #8a92aa;
+  --abai-ui-text-3: #4a5268;
+  --abai-ui-primary: #3a82dc;
+  --abai-ui-on-primary: #ffffff;
+  --abai-ui-primary-soft: rgba(58, 130, 220, 0.1);
+  --abai-ui-primary-text: #6aaaf8;
+  --abai-ui-success: #27c97a;
+  --abai-ui-success-light: rgba(39, 201, 122, 0.36);
+  --abai-ui-success-soft: rgba(39, 201, 122, 0.12);
+  --abai-ui-success-text: #061c12;
+  --abai-ui-warning: #f5a623;
+  --abai-ui-warning-soft: rgba(245, 166, 35, 0.12);
+  --abai-ui-danger: #e84d4d;
+  --abai-ui-danger-light: rgba(232, 77, 77, 0.36);
+  --abai-ui-danger-soft: rgba(232, 77, 77, 0.12);
+  --abai-ui-teal: #1ec9a8;
+  --abai-ui-teal-soft: rgba(30, 201, 168, 0.12);
+  --abai-ui-purple: #a855f7;
+  --abai-ui-purple-soft: rgba(168, 85, 247, 0.12);
+  --abai-ui-radius-xs: 4px;
+  --abai-ui-radius-sm: 5px;
+  --abai-ui-radius-md: 6px;
+  --abai-ui-radius-lg: 8px;
+  --abai-ui-radius-xl: 10px;
+  --abai-ui-radius-full: 9999px;
+  --abai-ui-shadow-color: #000000;
+  --abai-ui-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.16);
+  --abai-ui-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --abai-ui-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --abai-ui-message-box-width: min(420px, calc(100vw - 32px));
+  --abai-ui-message-box-overlay: rgba(0, 0, 0, 0.56);
+}
+
+body[data-theme='light'],
+[data-theme='light'] {
+  --abai-ui-bg-0: #f4f4f6;
+  --abai-ui-bg-1: #f8f9fc;
+  --abai-ui-bg-2: #ffffff;
+  --abai-ui-bg-3: #ffffff;
+  --abai-ui-bg-4: #f0f2f7;
+  --abai-ui-bg-5: #e6e9f2;
+  --abai-ui-bg-6: #d6dbe8;
+  --abai-ui-border-1: rgba(0, 7, 48, 0.1);
+  --abai-ui-border-2: rgba(0, 7, 48, 0.18);
+  --abai-ui-border-accent: rgba(51, 102, 255, 0.34);
+  --abai-ui-text-1: #000730;
+  --abai-ui-text-2: #4f566d;
+  --abai-ui-text-3: #808397;
+  --abai-ui-primary: #3366ff;
+  --abai-ui-on-primary: #ffffff;
+  --abai-ui-primary-soft: rgba(51, 102, 255, 0.1);
+  --abai-ui-primary-text: #2149d8;
+  --abai-ui-success: #008f4f;
+  --abai-ui-success-light: rgba(0, 143, 79, 0.32);
+  --abai-ui-success-soft: rgba(0, 152, 71, 0.1);
+  --abai-ui-success-text: #ffffff;
+  --abai-ui-warning: #b86400;
+  --abai-ui-warning-soft: rgba(244, 81, 30, 0.1);
+  --abai-ui-danger: #d92d3b;
+  --abai-ui-danger-light: rgba(217, 45, 59, 0.32);
+  --abai-ui-danger-soft: rgba(241, 47, 66, 0.1);
+  --abai-ui-teal: #008f83;
+  --abai-ui-teal-soft: rgba(0, 143, 131, 0.1);
+  --abai-ui-purple: #6f2dbd;
+  --abai-ui-purple-soft: rgba(114, 9, 183, 0.1);
+  --abai-ui-shadow-color: #000730;
+  --abai-ui-shadow-sm: 0 1px 3px rgba(0, 7, 48, 0.1), 0 1px 2px rgba(0, 7, 48, 0.06);
+  --abai-ui-shadow-modal: 0 24px 64px rgba(0, 7, 48, 0.18);
+  --abai-ui-shadow-popover: 0 14px 36px rgba(0, 7, 48, 0.14);
+  --abai-ui-message-box-overlay: rgba(0, 7, 48, 0.32);
+}
+
+/*
+ * Токены, собранные из других токенов.
+ *
+ * var() внутри custom property вычисляется на элементе, где свойство объявлено,
+ * и дальше наследуется готовым значением. Поэтому производные токены объявлены
+ * на каждой области темы, а не только на :root: иначе при data-theme на body
+ * или вложенном контейнере они сохраняли бы значения тёмной темы.
+ */
+:root,
+[data-theme] {
+  --abai-ui-primary-border: var(--abai-ui-border-accent);
+  --abai-ui-success-border: color-mix(in sRGB, var(--abai-ui-success) 36%, transparent);
+  --abai-ui-warning-border: color-mix(in sRGB, var(--abai-ui-warning) 36%, transparent);
+  --abai-ui-danger-border: color-mix(in sRGB, var(--abai-ui-danger) 36%, transparent);
+  --abai-ui-teal-border: color-mix(in sRGB, var(--abai-ui-teal) 36%, transparent);
+  --abai-ui-purple-border: color-mix(in sRGB, var(--abai-ui-purple) 36%, transparent);
+  --abai-ui-muted-soft: color-mix(in sRGB, var(--abai-ui-text-2) 12%, transparent);
+  --abai-ui-muted-border: color-mix(in sRGB, var(--abai-ui-text-2) 24%, transparent);
+  --abai-ui-message-box-radius: var(--abai-ui-radius-xl);
+  --abai-ui-message-box-border: var(--abai-ui-border-accent);
+  --abai-ui-message-box-bg: var(--abai-ui-bg-3);
+  --abai-ui-message-box-shadow: var(--abai-ui-shadow-modal);
+  --abai-ui-font-family: var(--app-font-family, 'Segoe UI', system-ui, sans-serif);
+
+  /*
+   * Контролы форм: одна шкала для полей, выпадающих списков, дат и кнопок.
+   * Горизонтальный отступ вынесен отдельно: высота фиксирована, содержимое
+   * центрируется флексом, поэтому вертикальный отступ нужен только textarea.
+   */
+  --abai-ui-control-height-sm: 26px;
+  --abai-ui-control-height-md: 30px;
+  --abai-ui-control-height-lg: 34px;
+  --abai-ui-control-padding-x-sm: 8px;
+  --abai-ui-control-padding-x-md: 10px;
+  --abai-ui-control-padding-x-lg: 12px;
+  --abai-ui-control-font-size-sm: 11px;
+  --abai-ui-control-font-size-md: 12px;
+  --abai-ui-control-font-size-lg: 13px;
+  --abai-ui-control-line-height-sm: 14px;
+  --abai-ui-control-line-height-md: 16px;
+  --abai-ui-control-line-height-lg: 18px;
+  --abai-ui-control-radius: var(--abai-ui-radius-md);
+  --abai-ui-control-bg: var(--abai-ui-bg-4);
+  --abai-ui-control-border: var(--abai-ui-border-1);
+  --abai-ui-control-hover-border: var(--abai-ui-border-2);
+
+  /*
+   * Кольцо фокуса для контролов без собственной рамки: кнопок, чипов, сегментов.
+   * Цвет сплошной, потому что полупрозрачное кольцо давало контраст 1.15:1 при норме 3:1.
+   */
+  --abai-ui-focus-ring-color: var(--abai-ui-primary);
+  --abai-ui-focus-ring: 0 0 0 2px var(--abai-ui-focus-ring-color);
+
+  /* Сплошной primary вместо border-accent: полупрозрачная рамка давала контраст 1.6:1 при норме 3:1. */
+  --abai-ui-control-focus-border: var(--abai-ui-primary);
+  --abai-ui-control-focus-ring: 0 0 0 2px
+    color-mix(in sRGB, var(--abai-ui-primary) 18%, transparent);
+  --abai-ui-control-invalid-border: var(--abai-ui-danger-border);
+  --abai-ui-control-invalid-focus-border: var(--abai-ui-danger);
+  --abai-ui-control-disabled-opacity: 0.62;
+
+  /* Подпись, подсказка и ошибка вокруг контрола. */
+  --abai-ui-field-gap: 5px;
+  --abai-ui-field-label-color: var(--abai-ui-text-2);
+  --abai-ui-field-label-size: 10px;
+  --abai-ui-field-label-weight: 400;
+  --abai-ui-field-hint-color: var(--abai-ui-text-3);
+  --abai-ui-field-hint-size: 10px;
+  --abai-ui-field-error-color: var(--abai-ui-danger);
+  --abai-ui-field-value-color: var(--abai-ui-text-1);
+  --abai-ui-field-placeholder-color: var(--abai-ui-text-3);
+
+  /* Compatibility aliases used by migrated reservoir-manager screens. */
+  --abai-primary-400: var(--abai-ui-primary-text);
+  --abai-primary-500: var(--abai-ui-primary);
+  --border-color: var(--abai-ui-border-2);
+}

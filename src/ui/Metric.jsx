@@ -10,7 +10,7 @@ import { p4State } from './chain.js';
 import { workState } from '../data/works.js';
 import { P4, WELL } from '../data/field.js';
 
-const TONE = { bad: '#c9363c', warn: '#b0700a', ok: '#128458', '': '#1f5fd1' };
+const TONE = { bad: 'var(--bad)', warn: 'var(--warn)', ok: 'var(--ok)', '': 'var(--accent)' };
 
 // Тренд: линия, заливка, линия плана/норматива, подсказка при наведении
 function Trend({ data, color, refV: refLine, refLabel, fmt, h = 46 }) {
@@ -32,13 +32,13 @@ function Trend({ data, color, refV: refLine, refLabel, fmt, h = 46 }) {
     <Box sx={{ position: 'relative', mt: 1 }} onMouseMove={move} onMouseLeave={() => setHi(null)} onClick={(e) => e.stopPropagation()}>
       <svg viewBox={`0 0 ${W} ${h}`} preserveAspectRatio="none" style={{ width: '100%', height: h, display: 'block', overflow: 'visible' }}>
         <path d={`${line}L${W},${h}L0,${h}Z`} fill={color} opacity=".08" />
-        {refLine != null && <line x1="0" x2={W} y1={Y(refLine)} y2={Y(refLine)} stroke="#8a97ab" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke" />}
+        {refLine != null && <line x1="0" x2={W} y1={Y(refLine)} y2={Y(refLine)} stroke="var(--mu)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke" />}
         <path d={line} fill="none" stroke={color} stroke-width="2" vector-effect="non-scaling-stroke" />
-        {p && <line x1={X(hi)} x2={X(hi)} y1="0" y2={h} stroke="#c3cede" stroke-width="1" vector-effect="non-scaling-stroke" />}
+        {p && <line x1={X(hi)} x2={X(hi)} y1="0" y2={h} stroke="var(--line3)" stroke-width="1" vector-effect="non-scaling-stroke" />}
       </svg>
-      <Box sx={{ position: 'absolute', width: 8, height: 8, borderRadius: '50%', bgcolor: color, border: '2px solid #fff', boxShadow: '0 0 0 1px ' + color, left: `calc(${(100 * (p ? hi : data.length - 1)) / (data.length - 1)}% - 4px)`, top: Y((p || data[data.length - 1]).v) - 4, pointerEvents: 'none' }} />
+      <Box sx={{ position: 'absolute', width: 8, height: 8, borderRadius: '50%', bgcolor: color, border: '2px solid var(--card)', boxShadow: '0 0 0 1px ' + color, left: `calc(${(100 * (p ? hi : data.length - 1)) / (data.length - 1)}% - 4px)`, top: Y((p || data[data.length - 1]).v) - 4, pointerEvents: 'none' }} />
       {p && (
-        <Box sx={{ position: 'absolute', bottom: h + 6, left: `clamp(0px, calc(${(100 * hi) / (data.length - 1)}% - 60px), calc(100% - 130px))`, bgcolor: '#0e1c33', color: '#fff', px: 1, py: 0.5, borderRadius: '7px', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 2 }}>
+        <Box sx={{ position: 'absolute', bottom: h + 6, left: `clamp(0px, calc(${(100 * hi) / (data.length - 1)}% - 60px), calc(100% - 130px))`, bgcolor: 'var(--tip)', color: 'var(--ink)', border: '1px solid var(--line3)', boxShadow: 'var(--abai-ui-shadow-popover)', px: 1, py: 0.5, borderRadius: '7px', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 2 }}>
           {p.x} · <b>{fmt(p.v)}</b>{refLabel ? <span style={{ opacity: 0.7 }}> · {refLabel}</span> : null}
         </Box>
       )}
@@ -58,40 +58,37 @@ function Bars({ parts }) {
   );
 }
 
+const MV = { bad: 'danger', ok: 'success', warn: 'warning', info: 'primary' };
 export function Metric({ m }) {
   const c = TONE[m.tone || ''];
   return (
-    <Paper variant="outlined" onClick={() => m.to && go(m.to)}
-      sx={{ p: 2, pb: 1.5, borderRadius: '12px', cursor: m.to ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', minWidth: 0, transition: 'box-shadow .15s, border-color .15s', '&:hover': m.to ? { boxShadow: 3, borderColor: '#bcd0ef', '& .go': { color: 'primary.main' } } : {} }}>
-      <Stack direction="row" alignItems="center" spacing={1}>
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', flex: 1 }} noWrap>{m.label}</Typography>
-        {m.to && <Box className="go" sx={{ color: '#a3afc2', display: 'flex' }}><Icon n="arrow" s={15} /></Box>}
-      </Stack>
-      <Stack direction="row" alignItems="baseline" spacing={1.25} sx={{ mt: 0.5 }}>
-        <Box className="num" sx={{ fontSize: 30, fontWeight: 680, letterSpacing: '-.02em', lineHeight: 1.15 }}>{m.value}{m.unit && <Box component="small" sx={{ fontSize: 15, color: 'text.secondary', fontWeight: 500, ml: 0.5 }}>{m.unit}</Box>}</Box>
-        {m.delta && <Box sx={{ fontSize: 13, fontWeight: 650, color: TONE[m.delta.tone || ''], whiteSpace: 'nowrap' }}>{m.delta.t}</Box>}
-      </Stack>
-      {m.foot && <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 0.25 }} noWrap>{m.foot}</Typography>}
+    <article class={`abai-kpi-card abai-kpi-card--large mcard${m.to ? ' abai-kpi-card--click' : ''}`} onClick={() => m.to && go(m.to)}>
+      <div class="abai-kpi-card__header">
+        <div class="abai-kpi-card__label grow">{m.label}</div>
+        {m.delta && <span class={`abai-pill abai-pill--${MV[m.delta.tone] || 'primary'}`}>{m.delta.t}</span>}
+        {m.to && <span class="go"><Icon n="arrow" s={13} /></span>}
+      </div>
+      <div class="abai-kpi-card__value-row"><span class="abai-kpi-card__value" style={{ color: 'var(--abai-ui-text-1)' }}>{m.value}</span>{m.unit && <span class="abai-kpi-card__unit">{m.unit}</span>}</div>
+      {m.foot && <div class="abai-kpi-card__meta"><span class="abai-kpi-card__description">{m.foot}</span></div>}
       {m.trend && <Trend data={m.trend} color={c} refV={m.ref} refLabel={m.refLabel} fmt={m.fmt || ((v) => fmtNum(v, 1))} />}
       {m.parts && <Bars parts={m.parts} />}
       {m.why && (
-        <Box sx={{ mt: 1.25, pt: 1, borderTop: '1px solid #eef2f7', display: 'flex', flexDirection: 'column', gap: 0.4 }}>
+        <div class="mwhy">
           {m.why.map((x) => (
-            <Stack direction="row" alignItems="center" spacing={0.75} onClick={(e) => { if (x.to) { e.stopPropagation(); go(x.to); } }}
-              sx={{ fontSize: 12.5, cursor: x.to ? 'pointer' : 'default', borderRadius: '6px', mx: -0.75, px: 0.75, py: 0.25, '&:hover': x.to ? { bgcolor: '#f1f5fc', '& .t': { color: 'primary.main' } } : {} }}>
-              {x.dot && <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: x.dot, flexShrink: 0 }} />}
-              <Box className="t" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#3f4f68' }}>{x.t}</Box>
-              {x.v && <Box className="num" sx={{ fontWeight: 650, color: x.tone ? TONE[x.tone] : 'text.primary', whiteSpace: 'nowrap' }}>{x.v}</Box>}
-            </Stack>
+            <div class={`mw ${x.to ? 'click' : ''}`} onClick={(e) => { if (x.to) { e.stopPropagation(); go(x.to); } }}>
+              {x.dot && <span class="dot" style={{ width: 6, height: 6, background: x.dot }} />}
+              <span class="t">{x.t}</span>
+              {x.v && <b class="num" style={{ color: x.tone ? TONE[x.tone] : undefined }}>{x.v}</b>}
+            </div>
           ))}
-        </Box>
+        </div>
       )}
-    </Paper>
+    </article>
   );
 }
 
 export function MetricRow({ items }) {
-  return <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))`, gap: 1.75, mb: 2.25 }}>{items.map((m) => <Metric m={m} />)}</Box>;
+  return <div class="mrow" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))` }}>{items.map((m) => <Metric m={m} />)}</div>;
 }
 
 // ---------- Данные показателей ----------
@@ -124,18 +121,18 @@ export function deskMetrics(s) {
     foot: `план ${fmtNum(PLAN)} т · жидкость ${fmtNum(c.qL)} м³`, tone: dPlan < -1 ? 'bad' : '',
     trend: days, ref: PLAN, refLabel: `план ${fmtNum(PLAN)}`, fmt: (v) => `${fmtNum(v)} т`,
     why: [
-      heroLoss > 0 ? { dot: '#c9363c', t: `скв. ${h.num} · ${hs === 'repair' ? 'в ремонте' : 'отклонение добычи'}`, v: `−${fmtNum(heroLoss, 1)} т`, tone: 'bad', to: '/object/w2117' } : { dot: '#128458', t: `скв. ${h.num} · режим восстановлен`, v: '+2,3 т', tone: 'ok', to: '/object/w2117' },
-      { dot: '#8a97ab', t: `Простой и ремонт · ${c.stop + c.repair} скв.`, v: `${fmtNum(c.idleQ)} т`, to: '/field?mode=prod&f=stop' },
+      heroLoss > 0 ? { dot: 'var(--bad)', t: `скв. ${h.num} · ${hs === 'repair' ? 'в ремонте' : 'отклонение добычи'}`, v: `−${fmtNum(heroLoss, 1)} т`, tone: 'bad', to: '/object/w2117' } : { dot: 'var(--ok)', t: `скв. ${h.num} · режим восстановлен`, v: '+2,3 т', tone: 'ok', to: '/object/w2117' },
+      { dot: 'var(--mu)', t: `Простой и ремонт · ${c.stop + c.repair} скв.`, v: `${fmtNum(c.idleQ)} т`, to: '/field?mode=prod&f=stop' },
     ],
   };
   const comp = {
     label: 'Компенсация отбора · блок 3', value: done ? 102 : 84, unit: '%', to: '/field?mode=plast&sel=blk3',
     delta: { t: done ? '+18 п.п. за 2 мес.' : '−13 п.п. за год', tone: done ? 'ok' : 'bad' }, tone: done ? 'ok' : 'bad',
     foot: 'норматив ≥ 100% · помесячно', trend: mon(COMP, [{ x: '12.26', v: 99 }, { x: '01.27', v: 102 }]), ref: 100, refLabel: 'норматив 100%', fmt: (v) => `${v}%`,
-    why: done ? [{ dot: '#128458', t: 'Мероприятия ППД выполнены', v: '3 из 3', tone: 'ok', to: '/work/C1' }]
+    why: done ? [{ dot: 'var(--ok)', t: 'Мероприятия ППД выполнены', v: '3 из 3', tone: 'ok', to: '/work/C1' }]
       : [
-        { dot: '#c9363c', t: `Нагн. скв. ${WELL[krs.inj].num} в простое`, v: '0 м³', tone: 'bad', to: `/object/${krs.inj}` },
-        c1.exists ? { dot: '#1f5fd1', t: `Оптимизация ППД · ${c1.stages[c1.cur].title.toLowerCase()}`, to: '/work/C1' } : { dot: '#e7a01b', t: 'Сигнал не взят в работу', to: '/field?mode=plast&sel=blk3' },
+        { dot: 'var(--bad)', t: `Нагн. скв. ${WELL[krs.inj].num} в простое`, v: '0 м³', tone: 'bad', to: `/object/${krs.inj}` },
+        c1.exists ? { dot: 'var(--accent)', t: `Оптимизация ППД · ${c1.stages[c1.cur].title.toLowerCase()}`, to: '/work/C1' } : { dot: 'var(--abai-ui-warning)', t: 'Сигнал не взят в работу', to: '/field?mode=plast&sel=blk3' },
       ],
   };
   const pres = {
@@ -143,8 +140,8 @@ export function deskMetrics(s) {
     delta: { t: done ? '+0,7 МПа' : '−1,7 МПа за год', tone: done ? 'ok' : 'bad' }, tone: done ? 'ok' : 'bad',
     foot: 'начальное 12,2 МПа · помесячно', trend: mon(PRES, [{ x: '12.26', v: 9.2 }, { x: '01.27', v: 9.6 }]), fmt: (v) => `${fmtNum(v, 1)} МПа`,
     why: [
-      { dot: '#e7a01b', t: 'Темп снижения', v: done ? 'остановлен' : '0,15 МПа/мес', tone: done ? 'ok' : 'bad', to: '/field?mode=plast&sel=blk3' },
-      { dot: '#8a97ab', t: 'Ячейки заводнения блока 3', v: `${P4.cells.length}`, to: '/field?mode=plast&f=inj' },
+      { dot: 'var(--abai-ui-warning)', t: 'Темп снижения', v: done ? 'остановлен' : '0,15 МПа/мес', tone: done ? 'ok' : 'bad', to: '/field?mode=plast&sel=blk3' },
+      { dot: 'var(--mu)', t: 'Ячейки заводнения блока 3', v: `${P4.cells.length}`, to: '/field?mode=plast&f=inj' },
     ],
   };
   const att = c.alarm + c.warn;
@@ -153,13 +150,13 @@ export function deskMetrics(s) {
     delta: c.alarm ? { t: `${c.alarm} критичное`, tone: 'bad' } : null,
     foot: `выявлены автоматически · в ремонте ${c.repair}`,
     parts: [
-      { l: 'Отклонение добычи', n: c.alarm, c: '#e5484d', to: '/field?mode=prod&f=alarm' },
-      { l: 'Отклонение режима', n: c.warn, c: '#e7a01b', to: '/field?mode=prod&f=warn' },
+      { l: 'Отклонение добычи', n: c.alarm, c: 'var(--abai-ui-danger)', to: '/field?mode=prod&f=alarm' },
+      { l: 'Отклонение режима', n: c.warn, c: 'var(--abai-ui-warning)', to: '/field?mode=prod&f=warn' },
       { l: 'В ремонте', n: c.repair, c: '#5b6ee8', to: '/field?mode=prod&f=repair' },
     ].filter((x) => x.n),
     why: [
-      { dot: '#e5484d', t: 'Отклонение добычи', v: String(c.alarm), to: '/field?mode=prod&f=alarm' },
-      { dot: '#e7a01b', t: 'Отклонение режима', v: String(c.warn), to: '/field?mode=prod&f=warn' },
+      { dot: 'var(--abai-ui-danger)', t: 'Отклонение добычи', v: String(c.alarm), to: '/field?mode=prod&f=alarm' },
+      { dot: 'var(--abai-ui-warning)', t: 'Отклонение режима', v: String(c.warn), to: '/field?mode=prod&f=warn' },
       { dot: '#5b6ee8', t: 'В ремонте', v: String(c.repair), to: '/field?mode=prod&f=repair' },
     ],
   };
@@ -175,9 +172,9 @@ export function deskMetrics(s) {
     trend: losses, fmt: (v) => `${fmtNum(v)} т`,
     why: [
       { dot: '#5b6ee8', t: `Ремонт скважин · ${c.repair} скв.`, v: `${fmtNum(repL)} т`, to: '/field?mode=prod&f=repair' },
-      { dot: '#e7a01b', t: `Отклонения режима · ${c.warn} скв.`, v: `${fmtNum(warnL)} т`, to: '/field?mode=prod&f=warn' },
-      { dot: '#8a97ab', t: `Простой · ${c.stop} скв.`, v: `${fmtNum(rest - repL)} т`, to: '/field?mode=prod&f=stop' },
-      ...(heroLoss > 0 ? [{ dot: '#e5484d', t: `скв. ${h.num} · ${hs === 'repair' ? 'в ремонте' : 'отклонение добычи'}`, v: `${fmtNum(heroLoss, 1)} т`, to: '/object/w2117' }] : []),
+      { dot: 'var(--abai-ui-warning)', t: `Отклонения режима · ${c.warn} скв.`, v: `${fmtNum(warnL)} т`, to: '/field?mode=prod&f=warn' },
+      { dot: 'var(--mu)', t: `Простой · ${c.stop} скв.`, v: `${fmtNum(rest - repL)} т`, to: '/field?mode=prod&f=stop' },
+      ...(heroLoss > 0 ? [{ dot: 'var(--abai-ui-danger)', t: `скв. ${h.num} · ${hs === 'repair' ? 'в ремонте' : 'отклонение добычи'}`, v: `${fmtNum(heroLoss, 1)} т`, to: '/object/w2117' }] : []),
     ],
   };
   // Компенсация отбора по месторождению; худший участок — в расшифровке
@@ -186,21 +183,21 @@ export function deskMetrics(s) {
     label: 'Компенсация отбора · месторождение', value: done ? 100 : 97, unit: '%', to: '/field?mode=plast', tone: done ? 'ok' : 'warn',
     delta: { t: done ? 'в нормативе' : 'ниже норматива', tone: done ? 'ok' : 'bad' }, foot: 'норматив ≥ 100% · помесячно',
     trend: [...MONTHS.map((x, i) => ({ x, v: FC[i] })), ...(done ? [{ x: '12.26', v: 99 }, { x: '01.27', v: 100 }] : [])], ref: 100, refLabel: 'норматив 100%', fmt: (v) => `${v}%`,
-    why: done ? [{ dot: '#128458', t: 'Блок 3 · мероприятия ППД выполнены', v: '102%', tone: 'ok', to: '/object/blk3' }, { dot: '#8a97ab', t: 'Блоки 2 и 5 · на контроле', v: '97–98%', to: '/field?mode=plast&f=blocks' }]
+    why: done ? [{ dot: 'var(--ok)', t: 'Блок 3 · мероприятия ППД выполнены', v: '102%', tone: 'ok', to: '/object/blk3' }, { dot: 'var(--mu)', t: 'Блоки 2 и 5 · на контроле', v: '97–98%', to: '/field?mode=plast&f=blocks' }]
       : [
-        { dot: '#c9363c', t: 'Блок 3 · падение пластового давления', v: '84%', tone: 'bad', to: '/field?mode=plast&sel=blk3' },
-        { dot: '#e7a01b', t: 'Блоки 2 и 5 · ниже норматива', v: '97–98%', to: '/field?mode=plast&f=blocks' },
-        c1.exists ? { dot: '#1f5fd1', t: `Оптимизация ППД · ${c1.stages[c1.cur].title.toLowerCase()}`, to: '/work/C1' } : null,
+        { dot: 'var(--bad)', t: 'Блок 3 · падение пластового давления', v: '84%', tone: 'bad', to: '/field?mode=plast&sel=blk3' },
+        { dot: 'var(--abai-ui-warning)', t: 'Блоки 2 и 5 · ниже норматива', v: '97–98%', to: '/field?mode=plast&f=blocks' },
+        c1.exists ? { dot: 'var(--accent)', t: `Оптимизация ППД · ${c1.stages[c1.cur].title.toLowerCase()}`, to: '/work/C1' } : null,
       ].filter(Boolean),
   };
   const fund = {
     label: 'Фонд в работе', value: c.on.length, unit: `из ${c.prods.length}`, to: '/field?mode=prod', foot: `коэффициент эксплуатации ${fmtNum(c.on.length / c.prods.length, 2)}`,
-    parts: [{ l: 'В работе', n: c.on.length, c: '#2e9d6c', to: '/field?mode=prod' }, { l: 'В ремонте', n: c.repair, c: '#5b6ee8', to: '/field?mode=prod&f=repair' }, { l: 'Простой', n: c.stop, c: '#a3afc2', to: '/field?mode=prod&f=stop' }],
-    why: [{ dot: '#5b6ee8', t: 'В ремонте', v: String(c.repair), to: '/field?mode=prod&f=repair' }, { dot: '#a3afc2', t: 'Простой', v: String(c.stop), to: '/field?mode=prod&f=stop' }],
+    parts: [{ l: 'В работе', n: c.on.length, c: 'var(--abai-ui-success)', to: '/field?mode=prod' }, { l: 'В ремонте', n: c.repair, c: '#5b6ee8', to: '/field?mode=prod&f=repair' }, { l: 'Простой', n: c.stop, c: 'var(--mu2)', to: '/field?mode=prod&f=stop' }],
+    why: [{ dot: '#5b6ee8', t: 'В ремонте', v: String(c.repair), to: '/field?mode=prod&f=repair' }, { dot: 'var(--mu2)', t: 'Простой', v: String(c.stop), to: '/field?mode=prod&f=stop' }],
   };
   const meas = {
     label: 'Качество замеров · сутки', value: '99,7', unit: '%', to: '/field?mode=infra', tone: 'ok', foot: 'достоверных замеров АГЗУ',
-    why: [{ dot: '#e7a01b', t: 'скв. 1305 · нет достоверного замера 3 сут', to: '/object/w1305' }, { dot: '#8a97ab', t: 'Телеметрия ИСУ', v: '371 из 372' }, { dot: '#8a97ab', t: 'Расходомеры на нагнетательных', v: '45 из 61' }],
+    why: [{ dot: 'var(--abai-ui-warning)', t: 'скв. 1305 · нет достоверного замера 3 сут', to: '/object/w1305' }, { dot: 'var(--mu)', t: 'Телеметрия ИСУ', v: '371 из 372' }, { dot: 'var(--mu)', t: 'Расходомеры на нагнетательных', v: '45 из 61' }],
   };
   return { prod, comp, pres, dev, loss, compF, fund, meas, c };
 }

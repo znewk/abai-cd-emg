@@ -1,5 +1,6 @@
 import { render } from 'preact';
-import '@fontsource-variable/inter';
+import './abai/tokens.css';
+import './abai/kit.css';
 import './styles.css';
 import { App } from './App.jsx';
 import { Mui } from './ui/mui.jsx';
