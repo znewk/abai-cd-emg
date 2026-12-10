@@ -7,8 +7,9 @@ import { Mui } from './mui.jsx';
 import { Card, Badge, Btn, fmtNum, AKpi, KStrip, FilterPill } from './kit.jsx';
 import { Icon } from './icons.jsx';
 import { LineChart } from './chart.jsx';
-import { st } from '../state.js';
-import { go } from '../router.js';
+import { st, toast, role, mutate } from '../state.js';
+import { go, route } from '../router.js';
+import { Module, SideSection, openObj } from './Module.jsx';
 import { GEO, NODE } from '../data/field.js';
 import { wellStatuses, STATUS_LABEL, wellNow } from './Field3D.jsx';
 import { STATUS_COLOR } from '../three/scene.js';
@@ -86,10 +87,13 @@ function FactorWf({ o }) {
 export function ProdTwin() {
   const s = st.value;
   PRICE.value;
+  const qy = route.value.query;
   const B = build(s);
   const [open, setOpen] = useState({ emg: true, ngdu: true, dns1: true });
-  const [sel, setSel] = useState('emg');
-  const [cls, setCls] = useState(null);
+  const [sel, setSel] = useState(qy.o || 'emg');
+  const [view, setView] = useState(qy.view || 'pf');
+  const [cls, setCls] = useState(qy.cls || 'alarm');
+  const [sortBy, setSortBy] = useState('dev');
   const node = B.all.find((x) => x.id === sel) || B.emg;
   const dev = node.fact - node.plan;
   // двухчасовая сводка за сутки и прогноз на конец суток (сейчас 08:40)
@@ -102,14 +106,22 @@ export function ProdTwin() {
   const endFc = day.slice(0, known).reduce((a, d) => a + d.y, 0) + rate * 0.995 * (12 - known);
   // классификация фонда
   const CL = [
-    ['ok', 'Работают по режиму', B.rows.filter((x) => x.k === 'work'), 'var(--abai-ui-success)', 'контроль по сводке'],
-    ['warn', 'Ниже режима', B.rows.filter((x) => x.k === 'warn'), 'var(--abai-ui-warning)', 'суточное задание НГДУ'],
-    ['alarm', 'Отклонение добычи', B.rows.filter((x) => x.k === 'alarm'), 'var(--abai-ui-danger)', 'сигнал ЦИО, анализ причины'],
-    ['wc', 'Рост обводнённости', B.rows.filter((x) => x.f.wc > 0.3), 'var(--abai-ui-teal)', 'проверка ППД ячейки'],
-    ['rep', 'В ремонте', B.rows.filter((x) => x.k === 'repair'), '#5b6ee8', 'контроль ТКРС'],
-    ['stop', 'Простой', B.rows.filter((x) => x.k === 'stop'), 'var(--abai-ui-text-2)', 'решение по выводу'],
+    ['ok', 'Работают по режиму', B.rows.filter((x) => x.k === 'work'), 'var(--abai-ui-success)', 'контроль по сводке', 'success'],
+    ['warn', 'Ниже режима', B.rows.filter((x) => x.k === 'warn'), 'var(--abai-ui-warning)', 'суточное задание НГДУ', 'warning'],
+    ['alarm', 'Отклонение добычи', B.rows.filter((x) => x.k === 'alarm'), 'var(--abai-ui-danger)', 'сигнал ЦИО, анализ причины', 'danger'],
+    ['wc', 'Рост обводнённости', B.rows.filter((x) => x.f.wc > 0.3), 'var(--abai-ui-teal)', 'проверка ППД ячейки', 'teal'],
+    ['rep', 'В ремонте', B.rows.filter((x) => x.k === 'repair'), '#5b6ee8', 'контроль ТКРС', 'primary'],
+    ['stop', 'Простой', B.rows.filter((x) => x.k === 'stop'), 'var(--abai-ui-text-2)', 'решение по выводу', 'neutral'],
   ];
-  const clsRows = cls ? CL.find((c) => c[0] === cls)[2].slice().sort((a, b) => (b.plan - b.fact) - (a.plan - a.fact)).slice(0, 12) : [];
+  const C0 = CL.find((c) => c[0] === cls) || CL[2];
+  const inNode = (x) => sel === 'emg' || sel === 'ngdu' || sel === 'dns1' || x.w.agzu === sel;
+  const clsRows = C0[2].filter(inNode).slice().sort(sortBy === 'dev' ? (a, b) => (b.plan - b.fact) - (a.plan - a.fact) : sortBy === 'num' ? (a, b) => a.w.num.localeCompare(b.w.num) : (a, b) => b.fact - a.fact);
+  const tasked = s.dayTask || [];
+  const makeTask = () => {
+    const ids = CL[1][2].map((x) => x.w.id);
+    mutate((x) => { x.dayTask = ids; });
+    toast({ role: role.value, title: 'Суточное задание НГДУ сформировано', text: `${ids.length} скважин ниже режима · направлено технологу НГДУ «Кайнармунайгаз»`, ms: 5000 });
+  };
   const Row = ({ o, depth }) => {
     const d = o.fact - o.plan, pct = (d / o.plan) * 100;
     const has = o.kids || o.rows;
@@ -126,14 +138,14 @@ export function ProdTwin() {
           <TableCell className="r num b">{n1(o.fact)}</TableCell>
           <TableCell className="r num" style={{ color: d < 0 ? 'var(--bad)' : 'var(--ok)' }}>{d > 0 ? '+' : ''}{n1(d)}</TableCell>
           <TableCell sx={{ width: 140 }}>
-            <Stack direction="row" alignItems="center" spacing={0.75}><Box sx={{ flex: 1, height: 6, bgcolor: 'var(--line2)', borderRadius: 9, position: 'relative' }}><Box sx={{ position: 'absolute', left: d < 0 ? `${50 - Math.min(50, Math.abs(pct) * 5)}%` : '50%', width: `${Math.min(50, Math.abs(pct) * 5)}%`, top: 0, bottom: 0, bgcolor: d < 0 ? 'var(--bad)' : 'var(--ok)', borderRadius: 9 }} /></Box><span class="num xs" style={{ width: 44, textAlign: 'right' }}>{fmtNum(pct, 1)}%</span></Stack>
+            <Stack direction="row" alignItems="center" spacing={0.75}><Box sx={{ flex: 1, height: 4, bgcolor: 'var(--line2)', borderRadius: 9, position: 'relative' }}><Box sx={{ position: 'absolute', left: d < 0 ? `${50 - Math.min(50, Math.abs(pct) * 5)}%` : '50%', width: `${Math.min(50, Math.abs(pct) * 5)}%`, top: 0, bottom: 0, bgcolor: d < 0 ? 'var(--bad)' : 'var(--ok)', borderRadius: 9 }} /></Box><span class="num xs" style={{ width: 44, textAlign: 'right' }}>{fmtNum(pct, 1)}%</span></Stack>
           </TableCell>
           <TableCell className="r num" sx={{ whiteSpace: 'nowrap' }}>{o.on} / {o.n}</TableCell>
           <TableCell className="r num" style={{ color: o.dev ? 'var(--warn)' : undefined }}>{o.dev || '—'}</TableCell>
         </TableRow>
         {has && open[o.id] && (o.kids || []).map((k) => <Row o={k} depth={depth + 1} />)}
         {o.rows && open[o.id] && o.rows.slice().sort((a, b) => (a.fact - a.plan) - (b.fact - b.plan)).slice(0, 8).map((x) => (
-          <TableRow className="click" onClick={() => go('/object/' + x.w.id)}>
+          <TableRow className="click" onClick={() => openObj(x.w.id)}>
             <TableCell sx={{ pl: 1.5 + (depth + 1) * 2.25 }}><Stack direction="row" spacing={0.75} alignItems="center"><Box sx={{ width: 14 }} /><span class="dot" style={{ background: STATUS_COLOR[x.k] }} /><span>скв. {x.w.num}</span><span class="xs mu">{x.w.gno}</span></Stack></TableCell>
             <TableCell className="r num">{n1(x.plan)}</TableCell><TableCell className="r num">{n1(x.fact)}</TableCell>
             <TableCell className="r num" style={{ color: x.fact - x.plan < 0 ? 'var(--bad)' : 'var(--ok)' }}>{n1(x.fact - x.plan)}</TableCell>
@@ -144,67 +156,117 @@ export function ProdTwin() {
     );
   };
   const rr = rng(77); const days30 = Array.from({ length: 30 }, (_, i) => { const d = new Date(2026, 11, 1 - 29 + i); return { x: `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`, f: i === 29 ? B.emg.fact : 2486 + (rr() - 0.5) * 34 - (i > 19 ? 6 : 0) }; });
+  const cum = days30.reduce((a, d) => a + (d.f - PLAN), 0);
+  const agzu = B.all.filter((x) => x.lvl === 3);
+  const crumbs = [['ЭМГ', '/'], ['В. Молдабек', '/field'], ['ЦД добычи', sel !== 'emg' ? '/twin/prod' : null], ...(sel !== 'emg' ? [[node.l.split(' · ')[0]]] : [])];
+
+  const sections = [
+    <SideSection title="Сутки 01.12.2026" subtitle="сводка 08:00 · АГЗУ + ИСУ" stats={[
+      { label: 'Факт, т/сут', value: n1(B.emg.fact) },
+      { label: 'План, т/сут', value: n1(B.emg.plan) },
+      { label: 'Отклонение', value: n1(B.emg.fact - B.emg.plan), unit: 'т', tone: 'bad' },
+      { label: 'Прогноз на 24:00', value: n1(endFc * (B.emg.fact / node.fact || 1)), unit: 'т', tone: 'warn' },
+    ]} />,
+    <SideSection title="Объект учёта" subtitle="ЭМГ → НГДУ → ДНС → АГЗУ" tabs
+      items={B.all.filter((o) => o.lvl < 3).map((o) => { const d = o.fact - o.plan; return { id: o.id, label: o.lvl === 1 ? 'НГДУ «Кайнармунайгаз»' : o.l, meta: `${d > 0 ? '+' : ''}${n1(d)}`, active: sel === o.id }; })}
+      onItem={setSel} />,
+    <SideSection title="АГЗУ с наибольшим отклонением" count={agzu.filter((o) => o.fact < o.plan).length}
+      items={agzu.slice().sort((a, b) => (a.fact - a.plan) - (b.fact - b.plan)).slice(0, 6).map((o) => { const d = o.fact - o.plan; return { id: o.id, label: o.l, meta: `${d > 0 ? '+' : ''}${n1(d)} т`, dot: d < -5 ? 'var(--abai-ui-danger)' : d < 0 ? 'var(--abai-ui-warning)' : 'var(--abai-ui-success)', active: sel === o.id }; })}
+      onItem={(id) => { setSel(id); setOpen({ ...open, [id]: true }); }} />,
+    <SideSection title="Классификация фонда" subtitle="функция Digital Twin, на стенде" count={B.rows.length} tabs
+      items={CL.map(([k, l, rs, c, , t]) => ({ id: k, label: l, meta: rs.filter(inNode).length, dot: c, tone: t, active: view === 'fund' && cls === k }))}
+      onItem={(k) => { setCls(k); setView('fund'); }}
+      action={{ label: tasked.length ? `Задание сформировано · ${tasked.length}` : 'Суточное задание НГДУ', icon: 'doc', variant: tasked.length ? 'neutral' : 'primary', badge: tasked.length ? null : CL[1][2].length, onClick: makeTask }} />,
+  ];
+  const actions = [
+    { id: 'pf', label: 'План-факт', icon: 'prod', active: view === 'pf', onClick: () => setView('pf') },
+    { id: 'fund', label: 'Классификация фонда', icon: 'list', active: view === 'fund', badge: CL[2][2].length + CL[1][2].length, variant: 'warning', onClick: () => setView('fund') },
+    { id: 'trend', label: 'Динамика 30 суток', icon: 'clock', active: view === 'trend', onClick: () => setView('trend') },
+  ];
+  const metrics = [
+    { label: 'Факт', value: n1(node.fact), unit: 'т/сут' },
+    { label: 'Выполнение плана', value: `${fmtNum((node.fact / node.plan) * 100, 1)}%`, tone: node.fact < node.plan ? 'bad' : 'ok' },
+    { label: 'Потери', value: `${fmtM(money(Math.max(0, node.plan - node.fact)))} ₸`, tone: 'bad' },
+    { label: 'В работе', value: `${node.on} / ${node.n}` },
+  ];
+
+  const factorCard = (
+    <Card title={`Факторный анализ · ${node.l.split(' · ')[0]}`} sub={`отклонение ${dev > 0 ? '+' : ''}${n1(dev)} т/сут · ${fmtM(money(Math.abs(dev)))} ₸ · Digital Twin, на стенде`}>
+      <FactorWf o={node} />
+    </Card>
+  );
+  const dayCard = (
+    <Card title={`Сутки по сводке · ${node.l.split(' · ')[0]}`} sub={`2-часовая сводка · прогноз на конец суток ${n1(endFc)} т при плане ${n1(node.plan)}`}>
+      <LineChart h={170} w={620} series={[{ name: 'Факт, т за 2 ч', color: 'var(--abai-ui-primary)', data: day.map((d) => ({ x: d.x, y: d.y })), dots: true }, { name: 'Прогноз', color: 'var(--abai-ui-warning)', dash: true, data: fcv }, { name: 'План', color: 'var(--abai-ui-success)', dash: true, data: day.map((d) => ({ x: d.x, y: d.p })) }]} xTicks={6} />
+    </Card>
+  );
+
   return (
     <Mui>
-      <div class="page">
-        <div class="ph"><div class="grow"><h1>ЦД добычи</h1><div class="lead">План-факт по иерархии объектов, причины отклонений, прогноз на конец суток и классификация фонда · ABAI ЦД добычи (Digital Twin) · Д2.2–2.3</div></div></div>
-        <div class="fbar">
-          <FilterPill icon="map" label="Месторождение" value="Восточный Молдабек" />
-          <FilterPill icon="clock" label="Сутки" value="01.12.2026 · 08:40" />
-          <FilterPill icon="prod" label="Показатель" value="нефть, т" />
-          <FilterPill icon="data" label="Источник" value="АГЗУ + ИСУ, сводка 2 ч" />
-        </div>
-        <KStrip n={5}>
-          <AKpi v={n1(B.emg.fact)} u="т/сут" l="Факт добычи нефти" bar={B.emg.fact / B.emg.plan} chip={{ t: `${fmtNum((B.emg.fact / B.emg.plan) * 100, 1)}% плана`, tone: 'bad' }} />
-          <AKpi v={n1(B.emg.plan)} u="т/сут" l="План суток" chip={{ t: 'бизнес-план' }} />
-          <AKpi v={n1(B.emg.fact - B.emg.plan)} u="т" l="Отклонение от плана" tone="bad" chip={{ t: `${fmtM(money(B.emg.plan - B.emg.fact))} ₸`, tone: 'bad' }} />
-          <AKpi v={n1(endFc * (B.emg.fact / node.fact || 1))} u="т" l="Прогноз на конец суток" chip={{ t: 'по сводке 08:00', tone: 'warn' }} bar={0.36} />
-          <AKpi v={`${B.emg.on}`} u={`из ${B.emg.n}`} l="Фонд в работе" chip={{ t: `отклонений ${B.emg.dev}`, tone: 'warn' }} bar={B.emg.on / B.emg.n} />
-        </KStrip>
-        <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1.35fr) minmax(0,1fr)', alignItems: 'start', marginBottom: 16 }}>
-          <Card title="План-факт по объектам, т/сут" sub="Раскройте уровень · выберите строку — справа причины и прогноз" pad0>
-            <Table size="small" className="tbl">
-              <TableHead><TableRow><TableCell sx={{ pl: 2 }}>Объект</TableCell><TableCell className="r">План</TableCell><TableCell className="r">Факт</TableCell><TableCell className="r">Откл., т</TableCell><TableCell>Откл., %</TableCell><TableCell className="r">В работе</TableCell><TableCell className="r">Отклонения</TableCell></TableRow></TableHead>
-              <TableBody><Row o={B.emg} depth={0} /></TableBody>
-            </Table>
-          </Card>
-          <div class="col" style={{ gap: 16 }}>
-            <Card title={`Факторный анализ · ${node.l}`} sub={`отклонение ${dev > 0 ? '+' : ''}${n1(dev)} т/сут · ${fmtM(money(Math.abs(dev)))} ₸ · факторный анализ (Digital Twin, на тесте)`}>
-              <FactorWf o={node} />
+      <Module title="ЦД добычи" subtitle="план-факт · Д2.2–2.3" icon="prod" sections={sections}
+        crumbs={crumbs} badge={{ label: 'Сводка 08:00', tone: 'ok' }} actions={actions} metrics={metrics}>
+        {view === 'pf' && (
+          <>
+            <Card title="План-факт по объектам, т/сут" sub="Раскройте уровень · выберите строку — ниже причины и сутки · скважина открывает карточку" pad0>
+              <Table size="small" className="tbl">
+                <TableHead><TableRow><TableCell sx={{ pl: 2 }}>Объект</TableCell><TableCell className="r">План</TableCell><TableCell className="r">Факт</TableCell><TableCell className="r">Откл., т</TableCell><TableCell>Откл., %</TableCell><TableCell className="r">В работе</TableCell><TableCell className="r">Отклонения</TableCell></TableRow></TableHead>
+                <TableBody><Row o={B.emg} depth={0} /></TableBody>
+              </Table>
             </Card>
-            <Card title={`Сутки по сводке · ${node.l}`} sub={`2-часовая сводка ИМ · прогноз на конец суток ${n1(endFc)} т при плане ${n1(node.plan)}`}>
-              <LineChart h={170} w={620} series={[{ name: 'Факт, т за 2 ч', color: 'var(--abai-ui-primary)', data: day.map((d) => ({ x: d.x, y: d.y })), dots: true }, { name: 'Прогноз', color: 'var(--abai-ui-warning)', dash: true, data: fcv }, { name: 'План', color: 'var(--abai-ui-success)', dash: true, data: day.map((d) => ({ x: d.x, y: d.p })) }]} xTicks={6} />
+            <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', alignItems: 'start' }}>{factorCard}{dayCard}</div>
+          </>
+        )}
+        {view === 'fund' && (
+          <>
+            <div class="kgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: 8 }}>
+              {CL.map(([k, l, rs, c, act, t]) => (
+                <article class={`abai-kpi-card abai-kpi-card--small abai-kpi-card--click ${cls === k ? 'is-sel' : ''}`} onClick={() => setCls(k)} style={{ cursor: 'pointer', borderColor: cls === k ? c : undefined }}>
+                  <div class="abai-kpi-card__header"><span class="abai-kpi-card__label"><span class="dot" style={{ width: 7, height: 7, background: c, marginRight: 6 }} />{l}</span></div>
+                  <div class="abai-kpi-card__value-row"><span class="abai-kpi-card__value">{rs.filter(inNode).length}</span><span class="abai-kpi-card__unit">скв.</span></div>
+                  <div class="xs mu" style={{ marginTop: 2 }}>→ {act}</div>
+                </article>
+              ))}
+            </div>
+            <Card title={`${C0[1]} · ${node.l.split(' · ')[0]}`} sub={`${clsRows.length} скважин · действие: ${C0[4]} · нажмите на строку — карточка скважины`} pad0
+              right={<div class="abai-segmented-control abai-segmented-control--small">{[['dev', 'по отклонению'], ['fact', 'по дебиту'], ['num', 'по номеру']].map(([k, l]) => <button type="button" class={`abai-segmented-control__option ${sortBy === k ? 'abai-segmented-control__option--active' : ''}`} onClick={() => setSortBy(k)}>{l}</button>)}</div>}>
+              {clsRows.length === 0 ? <div class="abai-empty-state">В выбранном объекте скважин этой группы нет.</div> : (
+                <Table size="small" className="tbl">
+                  <TableHead><TableRow><TableCell>Скважина</TableCell><TableCell>АГЗУ</TableCell><TableCell className="r">План, т/сут</TableCell><TableCell className="r">Факт, т/сут</TableCell><TableCell className="r">Откл.</TableCell><TableCell>Состояние</TableCell><TableCell>Действие</TableCell><TableCell /></TableRow></TableHead>
+                  <TableBody>{clsRows.slice(0, 40).map((x) => (
+                    <TableRow className="click" onClick={() => openObj(x.w.id)}>
+                      <TableCell className="b"><span class="dot" style={{ background: STATUS_COLOR[x.k], marginRight: 6 }} />скв. {x.w.num} <span class="xs mu">{x.w.gno}</span></TableCell><TableCell>{NODE[x.w.agzu]?.name}</TableCell>
+                      <TableCell className="r num">{n1(x.plan)}</TableCell><TableCell className="r num">{n1(x.fact)}</TableCell><TableCell className="r num" style={{ color: x.fact < x.plan ? 'var(--bad)' : undefined }}>{n1(x.fact - x.plan)}</TableCell>
+                      <TableCell>{STATUS_LABEL[x.k]}</TableCell>
+                      <TableCell>{tasked.includes(x.w.id) ? <Badge tone="info">в суточном задании</Badge> : C0[4]}</TableCell>
+                      <TableCell className="r"><Btn size="sm" kind="ghost" onClick={(e) => { e.stopPropagation(); go('/twin/well?w=' + x.w.id); }}>ЦД скважины</Btn></TableCell>
+                    </TableRow>
+                  ))}</TableBody>
+                </Table>
+              )}
+              {clsRows.length > 40 && <div class="xs mu" style={{ padding: '8px 12px' }}>Показаны 40 из {clsRows.length} · уточните объект учёта слева</div>}
             </Card>
-          </div>
-        </div>
-        <Card title="Классификация фонда" sub="Ежедневный список скважин, требующих внимания, с причиной и действием · функция Digital Twin (на тесте)" style={{ marginBottom: 16 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: 1.25 }}>
-            {CL.map(([k, l, rs, c, act]) => (
-              <Box onClick={() => setCls(cls === k ? null : k)} sx={{ p: 1.5, borderRadius: '8px', border: '1px solid', borderColor: cls === k ? c : 'var(--line)', bgcolor: cls === k ? 'var(--hover)' : 'var(--surface)', cursor: 'pointer', '&:hover': { borderColor: c } }}>
-                <Stack direction="row" alignItems="center" spacing={0.75}><Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: c }} /><Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{l}</Typography></Stack>
-                <Typography className="num" sx={{ fontSize: 24, fontWeight: 700 }}>{rs.length}</Typography>
-                <Typography sx={{ fontSize: 11.5, color: 'var(--mu2)' }}>→ {act}</Typography>
-              </Box>
-            ))}
-          </Box>
-          {cls && (
-            <Table size="small" className="tbl" style={{ marginTop: 12 }}>
-              <TableHead><TableRow><TableCell>Скважина</TableCell><TableCell>АГЗУ</TableCell><TableCell className="r">План</TableCell><TableCell className="r">Факт</TableCell><TableCell className="r">Откл.</TableCell><TableCell>Действие</TableCell></TableRow></TableHead>
-              <TableBody>{clsRows.map((x) => (
-                <TableRow className="click" onClick={() => go('/object/' + x.w.id)}>
-                  <TableCell className="b">скв. {x.w.num} <span class="xs mu">{x.w.gno}</span></TableCell><TableCell>{NODE[x.w.agzu]?.name}</TableCell>
-                  <TableCell className="r num">{n1(x.plan)}</TableCell><TableCell className="r num">{n1(x.fact)}</TableCell><TableCell className="r num" style={{ color: x.fact < x.plan ? 'var(--bad)' : undefined }}>{n1(x.fact - x.plan)}</TableCell>
-                  <TableCell>{CL.find((c) => c[0] === cls)[4]}</TableCell>
-                </TableRow>
-              ))}</TableBody>
-            </Table>
-          )}
-        </Card>
-        <Card title="Добыча нефти за 30 суток, т/сут" sub="Факт против плана · последние сутки — оперативная оценка">
-          <LineChart h={210} w={1300} series={[{ name: 'Факт', color: 'var(--abai-ui-primary)', data: days30.map((d) => ({ x: d.x, y: Math.round(d.f) })), area: true }, { name: 'План', color: 'var(--abai-ui-success)', dash: true, data: days30.map((d) => ({ x: d.x, y: PLAN })) }]} xTicks={10} />
-        </Card>
-        <p class="xs mu" style={{ marginTop: 14 }}>План, факт, факторы и сводка — демонстрационные. В системе план приходит из бизнес-плана, факт — из замеров АГЗУ и телеметрии (Д1), факторный анализ — функция Digital Twin, на стенде.</p>
-      </div>
+          </>
+        )}
+        {view === 'trend' && (
+          <>
+            <Card title="Добыча нефти за 30 суток, т/сут" sub={`Факт против плана · последние сутки — оперативная оценка · накопленное отклонение ${cum > 0 ? '+' : ''}${n1(cum)} т`}>
+              <LineChart h={240} w={1300} series={[{ name: 'Факт', color: 'var(--abai-ui-primary)', data: days30.map((d) => ({ x: d.x, y: Math.round(d.f) })), area: true }, { name: 'План', color: 'var(--abai-ui-success)', dash: true, data: days30.map((d) => ({ x: d.x, y: PLAN })) }]} xTicks={10} />
+            </Card>
+            <Card title="Отклонение по АГЗУ за сутки" sub="нажмите на строку — план-факт по АГЗУ" pad0>
+              <Table size="small" className="tbl">
+                <TableHead><TableRow><TableCell>АГЗУ</TableCell><TableCell className="r">Скважин</TableCell><TableCell className="r">План</TableCell><TableCell className="r">Факт</TableCell><TableCell className="r">Откл., т</TableCell><TableCell className="r">Потери, ₸</TableCell></TableRow></TableHead>
+                <TableBody>{agzu.slice().sort((a, b) => (a.fact - a.plan) - (b.fact - b.plan)).map((o) => (
+                  <TableRow className="click" onClick={() => { setSel(o.id); setView('pf'); }}>
+                    <TableCell className="b">{o.l}</TableCell><TableCell className="r num">{o.n}</TableCell><TableCell className="r num">{n1(o.plan)}</TableCell><TableCell className="r num">{n1(o.fact)}</TableCell>
+                    <TableCell className="r num" style={{ color: o.fact < o.plan ? 'var(--bad)' : 'var(--ok)' }}>{n1(o.fact - o.plan)}</TableCell><TableCell className="r num">{o.fact < o.plan ? fmtM(money(o.plan - o.fact)) : '—'}</TableCell>
+                  </TableRow>
+                ))}</TableBody>
+              </Table>
+            </Card>
+          </>
+        )}
+        <p class="xs mu">План, факт, факторы и сводка — демонстрационные. В системе план приходит из бизнес-плана, факт — из замеров АГЗУ и телеметрии (Д1), факторный анализ — функция Digital Twin, на стенде.</p>
+      </Module>
     </Mui>
   );
 }

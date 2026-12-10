@@ -7,7 +7,8 @@ import { Mui } from './mui.jsx';
 import { Card, Badge, Btn, fmtNum, AKpi, KStrip, FilterPill } from './kit.jsx';
 import { Icon } from './icons.jsx';
 import { LineChart } from './chart.jsx';
-import { st } from '../state.js';
+import { st, mutate, toast, role } from '../state.js';
+import { Module, SideSection, openObj } from './Module.jsx';
 import { go, route } from '../router.js';
 import { GEO, WELL, NODE } from '../data/field.js';
 import { wellStatuses, STATUS_LABEL, wellNow } from './Field3D.jsx';
@@ -96,12 +97,6 @@ function Drilling() {
   const prm = [['Глубина забоя', '1 146', 'м', 'проект 1 840 м'], ['Мех. скорость', fmtNum(14 + r() * 3, 1), 'м/ч', 'план 15'], ['Нагрузка на долото', fmtNum(6 + r() * 2, 1), 'т', 'норма 5–9'], ['Обороты ротора', String(Math.round(60 + r() * 20)), 'об/мин', ''], ['Давление на стояке', fmtNum(11 + r() * 2, 1), 'МПа', ''], ['Расход раствора', fmtNum(24 + r() * 3, 1), 'л/с', '']];
   return (
     <>
-      <KStrip n={4}>
-        <AKpi v="1 146" u="м" l="Текущий забой · скв. 4521" bar={1146 / 1840} chip={{ t: '62% проекта' }} />
-        <AKpi v="−3,2" u="сут" l="Отставание от графика" tone="warn" chip={{ t: 'НПВ 14 ч', tone: 'warn' }} />
-        <AKpi v="4,8" u="м" l="Отклонение от траектории" chip={{ t: 'допуск 10 м', tone: 'ok' }} bar={0.48} />
-        <AKpi v="онлайн" l="Передача данных · WITSML" chip={{ t: 'задержка 6 с', tone: 'ok' }} />
-      </KStrip>
       <div class="grid g2" style={{ marginBottom: 16 }}>
         <Card title="Глубина — время" sub="План по программе бурения против факта суточных сводок">
           <LineChart h={220} w={620} series={[{ name: 'Факт', color: 'var(--abai-ui-primary)', data: days.map((d, i) => ({ x: d, y: fact[i] })), area: true, dots: true }, { name: 'План', color: 'var(--abai-ui-success)', dash: true, data: days.map((d, i) => ({ x: d, y: plan[i] })) }]} xFmt={(x) => `${x} сут`} xTicks={8} yMin={0} />
@@ -131,17 +126,21 @@ function Drilling() {
   );
 }
 
-// ---------- Страница ----------
+// ---------- Модуль «ЦД скважины» ----------
+const RISKF = [['all', 'Весь фонд', () => true], ['hi', 'Высокий риск > 60%', (x) => x.r > 0.6], ['mid', 'Средний 35–60%', (x) => x.r > 0.35 && x.r <= 0.6], ['dev', 'С отклонением', (x) => x.k === 'alarm' || x.k === 'warn'], ['esp', 'УЭЦН', (x) => x.w.gno === 'УЭЦН'], ['shgn', 'ШГН', (x) => x.w.gno !== 'УЭЦН']];
 export function WellTwin() {
   const s = st.value;
   const ws = wellStatuses(s);
   const [tab, setTab] = useState(route.value.query.tab || 'mon');
   const [id, setId] = useState(route.value.query.w || 'w2117');
   const [q, setQ] = useState('');
+  const [rf, setRf] = useState('all');
   const [pump, setPump] = useState('rec');
   const prods = GEO.wells.filter((w) => w.type === 'prod');
   const list = prods.map((w) => { const k = stOf(ws, w); const p = wellProfile(w, k); return { w, k, p, r: risk(w, k, p) }; }).sort((a, b) => b.r - a.r);
-  const flt = list.filter((x) => !q || x.w.num.includes(q.replace(/\D/g, ''))).slice(0, 40);
+  const F = RISKF.find((x) => x[0] === rf)[2];
+  const flt0 = list.filter((x) => F(x) && (!q || x.w.num.includes(q.replace(/\D/g, ''))));
+  const flt = flt0.slice(0, 30);
   const cur = list.find((x) => x.w.id === id) || list[0];
   const { w, k, p } = cur;
   const hero = w.num === '2117';
@@ -156,96 +155,123 @@ export function WellTwin() {
   const wear = hero && k === 'alarm' ? 0.44 : 0.97;
   const mrp = hero ? PUMPS[0].mrp : [Math.round((p.mrp || 420) * 0.8), p.mrp || 420, Math.round((p.mrp || 420) * 1.25)];
   const reasons = esp ? [['Износ рабочих органов', 0.45], ['Засорение мехпримесями', 0.25], ['Снижение изоляции ПЭД', 0.18], ['Прочее', 0.12]] : [['Обрыв штанг', 0.41], ['Износ плунжерной пары', 0.27], ['Утечки в НКТ', 0.19], ['Прочее', 0.13]];
+  const reqs = s.gnoReq || {};
+  const reqGno = () => {
+    const P = PUMPS.find((x) => x.id === pump);
+    mutate((x) => { x.gnoReq = { ...(x.gnoReq || {}), [w.id]: { pump: P.n, at: '01.12.2026 08:40' } }; });
+    toast({ role: role.value, title: `Заявка на ГНО по скв. ${w.num} сформирована`, text: `${P.n} · направлена в отдел добычи НГДУ и на склад`, ms: 5000 });
+  };
+  const tone = (x) => (x.k === 'alarm' || x.r > 0.6 ? 'var(--abai-ui-danger)' : x.k === 'warn' || x.r > 0.35 ? 'var(--abai-ui-warning)' : 'var(--abai-ui-success)');
+  const drill = tab === 'drill';
+
+  const sections = drill ? [
+    <SideSection title="скв. 4521 · бурение" subtitle="горизонтальная · проект 1 840 м" stats={[
+      { label: 'Текущий забой', value: '1 146', unit: 'м' },
+      { label: 'Выполнено', value: '62', unit: '%' },
+      { label: 'Отставание', value: '−3,2', unit: 'сут', tone: 'warn' },
+      { label: 'Откл. от траектории', value: '4,8', unit: 'м', tone: 'ok' },
+    ]} />,
+    <SideSection title="Передача данных" subtitle="WITSML · задержка 6 с" tabs items={[{ id: 'rig', label: 'Буровая установка', meta: 'онлайн', dot: 'var(--abai-ui-success)' }, { id: 'gis', label: 'ГИС в процессе бурения', meta: '06:40', dot: 'var(--abai-ui-success)' }, { id: 'mud', label: 'Станция ГТИ', meta: 'онлайн', dot: 'var(--abai-ui-success)' }]} collapsible={false} />,
+    <SideSection title="Связанные объекты" tabs items={[{ id: 'p', label: 'ЦД пласта · перспективы бурения', icon: 'plast', onClick: () => go('/twin/plast?view=crns') }, { id: 'i', label: 'Подключение к АГЗУ-8', icon: 'infra', onClick: () => go('/twin/infra') }]} />,
+  ] : [
+    <SideSection title="Поиск" collapsible={false}>
+      <div class="abai-input__control" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon n="search" s={13} /><input value={q} onInput={(e) => setQ(e.target.value)} placeholder="Номер скважины" style={{ flex: 1, background: 'transparent', border: 0, outline: 0, color: 'inherit', font: 'inherit' }} />{q && <span class="click mu" onClick={() => setQ('')}>×</span>}</div>
+    </SideSection>,
+    <SideSection title="Фильтр фонда" tabs items={RISKF.map(([k2, l, f]) => ({ id: k2, label: l, meta: list.filter(f).length, active: rf === k2 }))} onItem={setRf} />,
+    <SideSection title="Фонд по риску отказа" subtitle="90 суток · по наработке и аналогам" count={flt0.length} tabs
+      items={flt.map((x) => ({ id: x.w.id, label: `скв. ${x.w.num} · ${x.w.gno}`, meta: `${Math.round(x.r * 100)}%`, dot: tone(x), active: x.w.id === w.id }))}
+      onItem={setId}>
+      {flt0.length === 0 && <div class="xs mu2">Скважин не найдено</div>}
+      {flt0.length > 30 && <div class="xs mu2" style={{ padding: '4px 2px' }}>Показаны 30 из {flt0.length} · уточните фильтр или номер</div>}
+    </SideSection>,
+  ];
+  const actions = [
+    { id: 'mon', label: 'Мониторинг ГНО', icon: 'pump', active: tab === 'mon', onClick: () => setTab('mon') },
+    { id: 'gno', label: 'Подбор ГНО', icon: 'target', active: tab === 'gno', badge: cur.r > 0.5 ? '!' : null, variant: cur.r > 0.5 ? 'warning' : undefined, onClick: () => setTab('gno') },
+    { id: 'drill', label: 'Бурение · скв. 4521', icon: 'well', active: drill, onClick: () => setTab('drill') },
+  ];
+  const metrics = drill ? [
+    { label: 'Мех. скорость', value: '15,2', unit: 'м/ч' },
+    { label: 'НПВ', value: '14', unit: 'ч', tone: 'warn' },
+    { label: 'Данные', value: 'онлайн', tone: 'ok' },
+  ] : [
+    { label: 'Дебит нефти', value: n1(now.qO), unit: 'т/сут', tone: k === 'alarm' ? 'bad' : '' },
+    { label: p.tele?.[0]?.l || 'Ток', value: p.tele?.[0]?.v, unit: p.tele?.[0]?.u, tone: p.tele?.[0]?.tone },
+    { label: 'Дин. уровень', value: p.tele?.[1]?.v, unit: 'м', tone: p.tele?.[1]?.tone },
+    { label: 'Наработка', value: p.equip?.run, unit: `сут / МРП ${mrp[1]}` },
+    { label: 'Риск 90 сут', value: `${Math.round(cur.r * 100)}%`, tone: cur.r > 0.6 ? 'bad' : cur.r > 0.35 ? 'warn' : 'ok' },
+  ];
+  const crumbs = [['ЭМГ', '/'], ['В. Молдабек', '/field'], ['ЦД скважины', null], [drill ? 'скв. 4521 · бурение' : `скв. ${w.num}`]];
+  const badge = drill ? { label: 'Бурение онлайн', tone: 'info' } : { label: STATUS_LABEL[k], tone: k === 'alarm' ? 'bad' : k === 'warn' ? 'warn' : k === 'work' ? 'ok' : 'info' };
+
   return (
     <Mui>
-      <div class="page">
-        <div class="ph"><div class="grow"><h1>ЦД скважины</h1><div class="lead">Работа скважины и насоса, риск отказа, подбор оборудования и бурение онлайн · ABAI Подбор ГНО (ИИ ПГНО), ТР 2.0, ABAI Цифровое бурение</div></div></div>
-        <MTabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}>
-          <Tab value="mon" label="Мониторинг ГНО и риск отказа" />
-          <Tab value="gno" label="Подбор ГНО" />
-          <Tab value="drill" label="Бурение онлайн · скв. 4521" />
-        </MTabs>
-        {tab === 'drill' ? <Drilling /> : (
-          <div class="grid" style={{ gridTemplateColumns: '300px minmax(0,1fr)', alignItems: 'start' }}>
-            <Card title="Фонд по риску отказа" sub="90 суток · по наработке и аналогам" pad0>
-              <Box sx={{ px: 2, pb: 1 }}><TextField size="small" fullWidth placeholder="Номер скважины" value={q} onChange={(e) => setQ(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Icon n="search" s={15} /></InputAdornment> } }} /></Box>
-              <Box sx={{ maxHeight: 760, overflow: 'auto' }}>
-                {flt.map((x) => (
-                  <Stack direction="row" spacing={1.25} alignItems="center" onClick={() => setId(x.w.id)} sx={{ px: 2, py: 0.9, borderTop: '1px solid var(--line2)', cursor: 'pointer', bgcolor: x.w.id === w.id ? 'var(--accent-soft)' : 'transparent', '&:hover': { bgcolor: 'var(--hover)' } }}>
-                    <span class="dot" style={{ background: STATUS_COLOR[x.k], width: 9, height: 9 }} />
-                    <Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontSize: 13.5, fontWeight: 600 }}>скв. {x.w.num}</Typography><Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{x.w.gno} · {x.p.equip?.run} сут</Typography></Box>
-                    <Box sx={{ width: 64 }}><Box sx={{ height: 5, bgcolor: 'var(--line2)', borderRadius: 9 }}><Box sx={{ height: 5, borderRadius: 9, width: `${x.r * 100}%`, bgcolor: x.r > 0.6 ? 'var(--bad)' : x.r > 0.35 ? 'var(--warn)' : 'var(--ok)' }} /></Box><Typography className="num" sx={{ fontSize: 11, textAlign: 'right', color: 'text.secondary' }}>{Math.round(x.r * 100)}%</Typography></Box>
-                  </Stack>
-                ))}
-              </Box>
-            </Card>
-            <div>
-              <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
-                <Typography sx={{ fontSize: 20, fontWeight: 700 }}>скв. {w.num}</Typography>
-                <Badge tone={k === 'alarm' ? 'bad' : k === 'warn' ? 'warn' : k === 'work' ? 'ok' : 'info'}>{STATUS_LABEL[k]}</Badge>
-                <Typography sx={{ fontSize: 13, color: 'text.secondary', flex: 1 }}>{w.gno} · {p.equip?.model} · {NODE[w.agzu]?.name} · горизонт {p.hor}</Typography>
-                <Btn size="sm" href={`#/object/${w.id}`}>Карточка скважины</Btn>
-              </Stack>
-              <KStrip n={5}>
-                <AKpi v={n1(now.qO)} u="т/сут" l="Дебит нефти" tone={k === 'alarm' ? 'bad' : ''} chip={{ t: hero ? 'режим 6,2' : `жидк. ${now.qL} м³`, tone: k === 'alarm' ? 'bad' : '' }} />
-                <AKpi v={p.tele?.[0]?.v} u={p.tele?.[0]?.u} l={p.tele?.[0]?.l} tone={p.tele?.[0]?.tone} chip={{ t: p.tele?.[0]?.d || 'в норме', tone: p.tele?.[0]?.tone || 'ok' }} />
-                <AKpi v={p.tele?.[1]?.v} u="м" l="Динамический уровень" tone={p.tele?.[1]?.tone} chip={{ t: p.tele?.[1]?.d || 'стабильно', tone: p.tele?.[1]?.tone || '' }} />
-                <AKpi v={p.equip?.run} u="сут" l="Наработка ГНО" bar={(p.equip?.run || 0) / (mrp[2] || 500)} chip={{ t: `МРП ${mrp[1]}` }} />
-                <AKpi v={`${Math.round(cur.r * 100)}%`} l="Риск отказа за 90 суток" tone={cur.r > 0.6 ? 'bad' : cur.r > 0.35 ? 'warn' : 'ok'} bar={cur.r} chip={{ t: 'ПГНО · аналоги', tone: cur.r > 0.6 ? 'bad' : '' }} />
-              </KStrip>
-              {tab === 'mon' ? (
-                <>
-                  <div class="grid g2" style={{ marginBottom: 16 }}>
-                    <Card title={esp ? 'Ток двигателя за сутки, А' : 'Загрузка привода за сутки, %'} sub="Телеметрия ИСУ · каждые 15 минут">
-                      <LineChart h={170} w={620} series={[{ name: 'Факт', color: hero && k === 'alarm' ? 'var(--abai-ui-danger)' : 'var(--abai-ui-primary)', data: tok, area: true }]} xTicks={7} legend={false} />
-                    </Card>
-                    <Card title="Динамический уровень за сутки, м" sub="Расчёт по давлению на приёме / эхолот">
-                      <LineChart h={170} w={620} series={[{ name: 'Факт', color: hero && k === 'alarm' ? 'var(--abai-ui-warning)' : 'var(--abai-ui-primary)', data: lvl, area: true }]} xTicks={7} legend={false} />
-                    </Card>
-                  </div>
-                  <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}>
-                    <Card title="Рабочая точка насоса" sub={hero && k === 'alarm' ? 'Характеристика просела: подача упала с 52 до 31 м³/сут — износ рабочих органов' : 'Характеристика насоса и требуемый напор скважины (пунктир)'}>
-                      <PumpChart pumps={[PUMPS[0]]} sel="cur" wear={wear} />
-                    </Card>
-                    <Card title="Прогноз межремонтного периода" sub="ИИ ПГНО (ИИ-Д-07) · медиана по 38 аналогам · работает для ЭМГ">
-                      <Mrp p10={mrp[0]} p50={mrp[1]} p90={mrp[2]} run={p.equip?.run} />
-                      <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '.05em', mt: 1.5, mb: 0.75 }}>Вероятная причина отказа</Typography>
-                      <Stack spacing={0.75}>{reasons.map(([l, v]) => <Box><Stack direction="row" sx={{ fontSize: 13 }}><Box sx={{ flex: 1 }}>{l}</Box><b class="num">{Math.round(v * 100)}%</b></Stack><Box sx={{ height: 6, bgcolor: 'var(--line2)', borderRadius: 9, mt: 0.3 }}><Box sx={{ height: 6, borderRadius: 9, width: `${v * 100}%`, bgcolor: 'var(--accent)' }} /></Box></Box>)}</Stack>
-                      {cur.r > 0.5 && <Btn kind="primary" size="sm" icon="target" style={{ marginTop: 14 }} onClick={() => setTab('gno')}>Подобрать замену ГНО</Btn>}
-                    </Card>
-                  </div>
-                </>
-              ) : (
-                <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}>
-                  <Card title="Сравнение дизайнов на характеристике" sub="Рабочая точка — пересечение с требуемым напором скважины">
-                    <PumpChart pumps={PUMPS} sel={pump} wear={1} />
+      <Module title="ЦД скважины" subtitle="ГНО · риск отказа · бурение" icon="well" sections={sections}
+        crumbs={crumbs} badge={badge} actions={actions} metrics={metrics}>
+        {drill ? <Drilling /> : (
+          <>
+            <div class="row gap6 wrap" style={{ alignItems: 'center' }}>
+              <span class="xs mu grow">{w.gno} · {p.equip?.model} · {NODE[w.agzu]?.name} · горизонт {p.hor}{reqs[w.id] && <> · <Badge tone="info">заявка на ГНО: {reqs[w.id].pump}</Badge></>}</span>
+              <Btn size="sm" onClick={() => openObj(w.id)}>Сводка</Btn>
+              <Btn size="sm" href={`#/field?mode=well&sel=${w.id}`} icon="map">На карте</Btn>
+              <Btn size="sm" href={`#/object/${w.id}`}>Карточка скважины</Btn>
+            </div>
+            {tab === 'mon' ? (
+              <>
+                <div class="grid g2">
+                  <Card title={esp ? 'Ток двигателя за сутки, А' : 'Загрузка привода за сутки, %'} sub="Телеметрия ИСУ · каждые 15 минут">
+                    <LineChart h={170} w={620} series={[{ name: 'Факт', color: hero && k === 'alarm' ? 'var(--abai-ui-danger)' : 'var(--abai-ui-primary)', data: tok, area: true }]} xTicks={7} legend={false} />
                   </Card>
-                  <Card title="Варианты ГНО" sub="ABAI Подбор ГНО · МРП по аналогам (ИИ ПГНО)" pad0>
-                    <Table size="small" className="tbl">
-                      <TableHead><TableRow><TableCell style={{ width: 30 }} /><TableCell>Насос</TableCell><TableCell className="r">Подача</TableCell><TableCell className="r">КПД</TableCell><TableCell className="r">МРП P50</TableCell><TableCell className="r">Затраты, млн ₸</TableCell></TableRow></TableHead>
-                      <TableBody>{PUMPS.map((x) => { const op = opPoint(x); return (
-                        <TableRow className={`click ${pump === x.id ? 'sel' : ''}`} onClick={() => setPump(x.id)}>
-                          <TableCell><Radio size="small" checked={pump === x.id} sx={{ p: 0.25 }} /></TableCell>
-                          <TableCell><b>{x.n}</b><div class="xs mu">{x.note}</div>{x.rec && <Badge tone="ok">рекомендован</Badge>}</TableCell>
-                          <TableCell className="r num">{Math.round(op.q)}</TableCell>
-                          <TableCell className="r num">{Math.round(x.eff * 100)}%</TableCell>
-                          <TableCell className="r num b">{x.mrp[1]}</TableCell>
-                          <TableCell className="r num">{x.cost ? fmtNum(x.cost, 1) : '—'}</TableCell>
-                        </TableRow>
-                      ); })}</TableBody>
-                    </Table>
-                    <Box sx={{ p: 2 }}>
-                      <Typography sx={{ fontSize: 13, color: 'var(--ink2)' }}>{pump === 'rec' ? 'ЭЦН5-60 выходит в рабочую зону с запасом по подаче и даёт наибольший МРП по аналогам.' : pump === 'big' ? 'ЭЦН5-80 работает левее рабочей зоны: перегрев и меньший МРП.' : 'Текущий насос изношен: рабочая точка ушла из рабочей зоны.'}</Typography>
-                      <Btn kind="primary" size="sm" icon="flow" style={{ marginTop: 12 }} href={hero ? '#/work/C2' : `#/object/${w.id}`}>{hero ? 'Работа по замене ГНО · скв. 2117' : 'Сформировать заявку на ГНО'}</Btn>
-                    </Box>
+                  <Card title="Динамический уровень за сутки, м" sub="Расчёт по давлению на приёме / эхолот">
+                    <LineChart h={170} w={620} series={[{ name: 'Факт', color: hero && k === 'alarm' ? 'var(--abai-ui-warning)' : 'var(--abai-ui-primary)', data: lvl, area: true }]} xTicks={7} legend={false} />
                   </Card>
                 </div>
-              )}
-            </div>
-          </div>
+                <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}>
+                  <Card title="Рабочая точка насоса" sub={hero && k === 'alarm' ? 'Характеристика просела: подача упала с 52 до 31 м³/сут — износ рабочих органов' : 'Характеристика насоса и требуемый напор скважины (пунктир)'}>
+                    <PumpChart pumps={[PUMPS[0]]} sel="cur" wear={wear} />
+                  </Card>
+                  <Card title="Прогноз межремонтного периода" sub="ИИ ПГНО (ИИ-Д-07) · медиана по 38 аналогам · работает для ЭМГ">
+                    <Mrp p10={mrp[0]} p50={mrp[1]} p90={mrp[2]} run={p.equip?.run} />
+                    <div class="xs mu" style={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em', margin: '10px 0 6px' }}>Вероятная причина отказа</div>
+                    <Stack spacing={0.75}>{reasons.map(([l, v]) => <Box><Stack direction="row" sx={{ fontSize: 12 }}><Box sx={{ flex: 1 }}>{l}</Box><b class="num">{Math.round(v * 100)}%</b></Stack><Box sx={{ height: 4, bgcolor: 'var(--line2)', borderRadius: 9, mt: 0.3 }}><Box sx={{ height: 4, borderRadius: 9, width: `${v * 100}%`, bgcolor: 'var(--accent)' }} /></Box></Box>)}</Stack>
+                    {cur.r > 0.5 && <Btn kind="primary" size="sm" icon="target" style={{ marginTop: 12 }} onClick={() => setTab('gno')}>Подобрать замену ГНО</Btn>}
+                  </Card>
+                </div>
+              </>
+            ) : (
+              <div class="grid" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)' }}>
+                <Card title="Сравнение дизайнов на характеристике" sub="Рабочая точка — пересечение с требуемым напором скважины">
+                  <PumpChart pumps={PUMPS} sel={pump} wear={1} />
+                </Card>
+                <Card title="Варианты ГНО" sub="ABAI Подбор ГНО · МРП по аналогам (ИИ ПГНО)" pad0>
+                  <Table size="small" className="tbl">
+                    <TableHead><TableRow><TableCell style={{ width: 30 }} /><TableCell>Насос</TableCell><TableCell className="r">Подача</TableCell><TableCell className="r">КПД</TableCell><TableCell className="r">МРП P50</TableCell><TableCell className="r">Затраты, млн ₸</TableCell></TableRow></TableHead>
+                    <TableBody>{PUMPS.map((x) => { const op = opPoint(x); return (
+                      <TableRow className={`click ${pump === x.id ? 'sel' : ''}`} onClick={() => setPump(x.id)}>
+                        <TableCell><Radio size="small" checked={pump === x.id} sx={{ p: 0.25 }} /></TableCell>
+                        <TableCell><b>{x.n}</b><div class="xs mu">{x.note}</div>{x.rec && <Badge tone="ok">рекомендован</Badge>}</TableCell>
+                        <TableCell className="r num">{Math.round(op.q)}</TableCell>
+                        <TableCell className="r num">{Math.round(x.eff * 100)}%</TableCell>
+                        <TableCell className="r num b">{x.mrp[1]}</TableCell>
+                        <TableCell className="r num">{x.cost ? fmtNum(x.cost, 1) : '—'}</TableCell>
+                      </TableRow>
+                    ); })}</TableBody>
+                  </Table>
+                  <Box sx={{ p: 2 }}>
+                    <div class="small" style={{ color: 'var(--ink2)' }}>{pump === 'rec' ? 'ЭЦН5-60 выходит в рабочую зону с запасом по подаче и даёт наибольший МРП по аналогам.' : pump === 'big' ? 'ЭЦН5-80 работает левее рабочей зоны: перегрев и меньший МРП.' : 'Текущий насос изношен: рабочая точка ушла из рабочей зоны.'}</div>
+                    <div class="row gap6" style={{ marginTop: 12 }}>
+                      {hero ? <Btn kind="primary" size="sm" icon="flow" href="#/work/C2">Работа по замене ГНО · скв. 2117</Btn>
+                        : reqs[w.id] ? <Badge tone="info">Заявка сформирована · {reqs[w.id].pump}</Badge>
+                        : <Btn kind="primary" size="sm" icon="doc" disabled={pump === 'cur'} onClick={reqGno}>Сформировать заявку на ГНО</Btn>}
+                    </div>
+                  </Box>
+                </Card>
+              </div>
+            )}
+          </>
         )}
-        <p class="xs mu" style={{ marginTop: 14 }}>Тренды, характеристики насосов, МРП и параметры бурения — демонстрационные. ИИ ПГНО (k-NN по аналогам) работает для ЭМГ; эффект модели в паспорте не указан.</p>
-      </div>
+        <p class="xs mu">Тренды, характеристики насосов, МРП и параметры бурения — демонстрационные. ИИ ПГНО (k-NN по аналогам) работает для ЭМГ; эффект модели в паспорте не указан.</p>
+      </Module>
     </Mui>
   );
 }

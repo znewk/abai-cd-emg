@@ -53,10 +53,10 @@ function page() {
     }
     case 'chain': return [<WorkPage key={'chain' + (b || 'C1')} wid={b || 'C1'} />, [['Работы', '/works'], [WORKS[b || 'C1'].title]]];
     case 'twin': if (b === 'plast') return [<PlastTwin />, [['ЦД пласта']], true];
-      if (b === 'prod') return [<ProdTwin />, [['ЦД добычи']]];
-      if (b === 'well') return [<WellTwin />, [['ЦД скважины']]];
-      if (b === 'infra') return [<InfraTwin />, [['ЦД наземной инфраструктуры']]];
-      if (b === 'data') return [<DataTwin />, [['Единые данные']]];
+      if (b === 'prod') return [<ProdTwin key={route.value.query.o || ''} />, [['ЦД добычи']], true];
+      if (b === 'well') return [<WellTwin key={(route.value.query.w || '') + (route.value.query.tab || '')} />, [['ЦД скважины']], true];
+      if (b === 'infra') return [<InfraTwin key={route.value.query.sel || ''} />, [['ЦД наземной инфраструктуры']], true];
+      if (b === 'data') return [<DataTwin />, [['Единые данные']], true];
       return [<TwinPage key={b} id={b} />, [[b === 'data' ? 'Единые данные' : TWINS[b]?.name || 'Двойник']]];
     case 'field': return [<FieldPage />, [['Карта актива']]];
     case 'losses': return [<LossesPage key={route.value.query.cat || ''} />, [['Потери и потенциал']]];
