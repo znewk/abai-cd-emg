@@ -172,7 +172,7 @@ spread(pickN(12), 13.5, 0.2, 'pzp');
 spread(pickN(40), 5.7, 0.03, 'low');
 // Не в потерях: периодическая эксплуатация и нерентабельные (обводнённость > 98 %)
 for (const w of pickN(3, (w) => w.qO < 2.5)) set(w, 'periodic', 0, 0, { rate: 0 });
-for (const w of pool().sort((a, b) => b.wc - a.wc).slice(0, 3).map(take)) set(w, 'unprof', 0, 0, { rate: 0, note: `обводнённость ${w.wc} %, ниже порога рентабельности` });
+pool().sort((a, b) => b.wc - a.wc).slice(0, 3).map(take).forEach((w, i) => { w.wc = 98 + (i % 2); set(w, 'unprof', 0, 0, { rate: 0, note: `обводнённость ${w.wc} %, ниже порога рентабельности` }); });
 // Остальные — в работе без потерь; потенциал — остаток баланса
 {
   const rest = PRODS.filter((w) => !A[w.id]);
@@ -213,6 +213,9 @@ export const WS = Object.fromEntries(WELLS.map((x) => [x.id, x]));
   const k = BAL.liquid / raw.reduce((a, b) => a + b, 0);
   prodng.forEach((x, i) => { x.qL = raw[i] * k; });
   WELLS.filter((x) => !(x.fact > 0)).forEach((x) => { x.qL = 0; });
+  // Скв. 2117 по сценарию 06a: жидкость 25 → 15 м³/сут, нефть 3,8 т/сут; разница — на остальные скважины
+  const h = WS.w2117, d = h.qL - 15, rest = prodng.filter((x) => x !== h), rs = rest.reduce((a, x) => a + x.qL, 0);
+  h.qL = 15; h.wc = h.w.wc = 73; rest.forEach((x) => { x.qL += (d * x.qL) / rs; });
 }
 
 export const FUND = (() => {
@@ -227,7 +230,7 @@ export const FUND = (() => {
     isu: PRODS.filter((w) => w.isu).length, pressure: 27, // датчики давления — 27 (ИИ-карта)
     idleRegistry: 19, // бездействующий фонд по реестру (не в потерях, в возможностях)
   };
-  f.kif = f.work / (f.work + f.repair + f.stop); // действующий / эксплуатационный
+  f.kif = (f.work + f.stop) / f.prod; // КИФ = действующий (в работе + простой) / эксплуатационный
   f.ke = 0.94; // по журналу ИСУ: отработанное / календарное
   return f;
 })();
@@ -237,7 +240,7 @@ export const EVENTS = (() => {
   const ev = [];
   const W = (cat) => WELLS.filter((x) => x.cat === cat);
   const one = (x, extra) => ev.push({ id: 'ev-' + x.num, cat: x.cat, wells: [x.id], title: `скв. ${x.num}`, loss: x.loss, rate: x.rate, ...extra });
-  W('prs').forEach((x, i) => one(x, { status: 'Устранение', since: `${String(6 - (i % 5)).padStart(2, '0')}.12`, cause: 'текущий ремонт, бригада ПРС-' + (i + 1), code: 'подтверждён ЦИТС' }));
+  W('prs').forEach((x, i) => one(x, { status: 'Устранение', since: `${String(6 - (i % 5)).padStart(2, '0')}.12`, cause: 'текущий ремонт, бригада ' + (x.num === '1374' ? 'ПРС-3' : 'ПРС-' + [1, 2, 4, 5, 6, 7][i - (i > WELLS.filter((y) => y.cat === 'prs').findIndex((y) => y.num === '1374') ? 1 : 0)] ), code: 'подтверждён ЦИТС' }));
   W('wait').forEach((x) => one(x, { status: 'Открыто', cause: '', code: 'подтверждён ЦИТС', dev: 'd-queue' }));
   W('krs').forEach((x, i) => one(x, { status: 'Устранение', cause: ['КРС: РИР', 'КРС: ловильные работы', 'ГТМ: ОПЗ', 'ОЗЦ после РИР', 'ожидание флота ГРП', 'ГТМ: перевод на другой горизонт', 'КРС: ремонт колонны'][i], code: 'по программе', planned: true }));
   W('gdis').forEach((x) => one(x, { status: 'Устранение', cause: 'исследование: КВУ', code: 'по графику', planned: true }));
@@ -331,6 +334,8 @@ export const INFRA = {
   cppnCap: { liquid: 12000, now: BAL.liquid },
 };
 
+for (const f of INFRA.feeders) f.wells = WELLS.filter((x) => x.feeder === Number(f.id.slice(1))).length;
+
 // ---------- Качество данных ----------
 export const DQ = {
   noMeas5: WELLS.filter((x) => x.measAge > 5).length, // 23
@@ -351,7 +356,7 @@ export const STAGES = [
 export const STAGE = Object.fromEntries(STAGES.map((s, i) => [s.id, { ...s, i }]));
 export const DEVS = [
   { id: 'd-blk3', obj: `Блок 3 · Ю-II · ${BLK3.prods} доб.`, cause: 'Недокомпенсация закачки, падение пластового давления', group: 'dev', kind: 'pot',
-    rate: 12, rateNote: 'к плану, фактор потенциала', exp: 12 * 90, dur: '11 мес', trend: 'up', trendNote: '−0,13 т/сут в неделю', stage: 'cause', sub: 'ожидает подтверждения', owner: 'ЦИО ЭМГ', due: '12.12', work: 'C1', signal: 'g1',
+    rate: 12, rateNote: 'к плану, фактор потенциала', exp: 12 * 90, dur: '11 мес', trend: 'up', trendNote: '−1,2 т/сут в неделю (131 → 115 за 90 сут)', stage: 'cause', sub: 'ожидает подтверждения', owner: 'ЦИО ЭМГ', due: '12.12', work: 'C1', signal: 'g1',
     rule: 'Компенсация ниже 90 % три месяца подряд при Pпл ниже целевого', wells: BLK3_WELLS },
   { id: 'd-pzp', obj: `Режим ПЗП · ${CAT.pzp.n} скв.`, cause: 'Снижение продуктивности: АСПО, соли, мехпримеси', group: 'prod', kind: 'loss',
     rate: CAT.pzp.t, exp: CAT.pzp.t * 14, dur: '3 нед', trend: 'up', trendNote: '+1,2 т/сут за 7 сут', stage: 'decision', sub: 'выбор варианта: промывки и ОПЗ', owner: 'ЦИО ЭМГ', due: '11.12', wells: WELLS.filter((x) => x.cat === 'pzp').map((x) => x.id) },
@@ -436,7 +441,7 @@ export const PLAN27 = (() => {
   return { rows, avg: Object.fromEntries(['base', 'carry', 'gtm', 'vns', 'pot', 'norm', 'level'].map((k) => [k, avg(k)])), target, gap: avg('level') - target, method: 'Расчёт по кривым падения (ДКА) и программе ГТМ · не ИИ' };
 })();
 export const PROFILE5 = [
-  { y: 2027, base: 2420, gtm: 62, vns: 20, mun: 0, liquidK: 10.4 },
+  { y: 2027, base: 2410, gtm: 64, vns: 20, mun: 0, liquidK: 10.4 }, // = PLAN27.avg.level (2 494)
   { y: 2028, base: 2190, gtm: 118, vns: 52, mun: 0, liquidK: 10.9 },
   { y: 2029, base: 1985, gtm: 150, vns: 74, mun: 25, liquidK: 11.3 },
   { y: 2030, base: 1800, gtm: 168, vns: 88, mun: 60, liquidK: 11.7 },

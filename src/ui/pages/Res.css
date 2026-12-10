@@ -1,0 +1,130 @@
+/* «Пласт и ППД» и «Наземная инфраструктура»: только токены ABAI и --abai-viz-*; цвет — у отклонений. */
+.rk-mark { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; color: var(--abai-ui-text-1); }
+.rk-link { color: var(--abai-ui-primary-text); text-decoration: none; font-weight: 600; }
+.rk-link:hover { text-decoration: underline; }
+.rk-note { margin: 6px 0 0; font-size: 12px; line-height: 1.45; color: var(--abai-ui-text-2); }
+.rk-warn { color: var(--abai-viz-warning-text); display: inline-flex; gap: 5px; align-items: baseline; }
+.rk-warn .rk-mark { color: var(--abai-viz-warning-text); }
+.rk-model { margin-top: 8px; font-size: 11px; color: var(--abai-ui-text-2); }
+
+/* Превью справа */
+.rk-prev > .rk-prev__head { padding: 12px 14px 8px; border-bottom: 1px solid var(--abai-ui-border-1); }
+.rk-prev__t { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.rk-prev__t h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--abai-ui-text-1); }
+.rk-prev__sub { margin-top: 3px; font-size: 12px; color: var(--abai-ui-text-2); line-height: 1.4; }
+.rk-prev__body { padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.rk-prev__foot { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 12px; border-top: 1px solid var(--abai-ui-border-1); }
+.rk-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--abai-ui-border-1); font-size: 12px; }
+.rk-row:last-child { border-bottom: 0; }
+.rk-row__l { color: var(--abai-ui-text-2); }
+.rk-row__v { color: var(--abai-ui-text-1); min-width: 0; }
+.rk-row__v > small { display: block; color: var(--abai-ui-text-2); font-size: 11px; }
+.rk-devline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-md); background: var(--abai-ui-bg-4); font-size: 12px; }
+.rk-devline__l { color: var(--abai-ui-text-2); }
+.rk-devline__s { flex-basis: 100%; color: var(--abai-ui-text-2); font-size: 11px; }
+.rk-list { margin-top: 8px; display: flex; flex-direction: column; }
+.rk-list__h { font-size: 11px; color: var(--abai-ui-text-2); margin-bottom: 2px; }
+.rk-list__i { display: grid; grid-template-columns: 14px 110px minmax(0, 1fr) auto; gap: 6px; align-items: center; text-align: left; padding: 5px 4px; border: 0; border-bottom: 1px solid var(--abai-ui-border-1); background: none; color: var(--abai-ui-text-1); font-size: 12px; cursor: pointer; }
+.rk-list__i:hover { background: var(--abai-ui-bg-5); }
+.rk-list__i .mu { color: var(--abai-ui-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Таблицы */
+.rk-tw { overflow-x: auto; }
+.rk-tw--scroll { max-height: 460px; overflow-y: auto; }
+.rk-tbl td { vertical-align: middle; }
+.rk-tbl .rk-bcol { width: 170px; min-width: 150px; }
+.rk-tbl tr.rk-grp td { background: var(--abai-ui-bg-4); color: var(--abai-ui-text-2); font-size: 11px; font-weight: 600; height: 26px; padding-top: 3px; padding-bottom: 3px; }
+.rk-tbl tr.rk-sub td:first-child { padding-left: 26px; }
+.rk-tbl .xs.mu, .rk-tbl .mu { color: var(--abai-ui-text-2); }
+.rk-vt td { padding-top: 8px; padding-bottom: 8px; }
+.rk-opt { margin-left: 6px; font-size: 10px; }
+.rk-grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.rk-grid2--wide { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+.rk-grid2 > .viz, .rk-grid2 > figure { background: var(--abai-ui-bg-3); border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-lg); padding: 11px 14px 12px; }
+.mod-body > .viz { background: var(--abai-ui-bg-3); border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-lg); padding: 11px 14px 12px; margin: 0; }
+@media (max-width: 1350px) { .rk-grid2, .rk-grid2--wide { grid-template-columns: minmax(0, 1fr); } }
+
+/* Шаговое поле и конструктор */
+.rk-step { display: inline-flex; align-items: center; gap: 4px; }
+.rk-step__in { width: 58px; text-align: right; height: 26px; padding: 2px 6px; box-sizing: border-box; background: var(--abai-ui-bg-2); color: var(--abai-ui-text-1); border: 1px solid var(--abai-ui-border-2); border-radius: var(--abai-ui-radius-md); font: inherit; font-size: 12px; }
+.rk-step__in:focus { outline: none; border-color: var(--abai-ui-primary); }
+.rk-modes .abai-segmented-control { flex-wrap: nowrap; }
+.rk-modes .abai-segmented-control__option { white-space: nowrap; }
+.abai-toolbar__content:has(.rk-modes) { flex: 0 0 auto; }
+.rk-cons { display: flex; flex-direction: column; }
+.rk-cons__r { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--abai-ui-border-1); font-size: 12px; }
+.rk-cons__sum { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12px; color: var(--abai-ui-text-2); }
+.rk-cons__sum b { color: var(--abai-ui-text-1); font-size: 13px; }
+
+/* Полоса загрузки */
+.rk-load { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.rk-load svg { display: block; }
+
+/* Карта давления */
+.rm-iso { fill: none; stroke: var(--abai-ui-text-1); stroke-opacity: .2; stroke-width: 1; pointer-events: none; }
+.rm-isol { font-size: 10px; fill: var(--abai-ui-text-1); paint-order: stroke; stroke: var(--abai-ui-bg-2); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.rm-blk ellipse { fill: transparent; stroke: var(--abai-ui-text-2); stroke-width: 1; cursor: pointer; }
+.rm-blk text { font-size: 11px; font-weight: 600; fill: var(--abai-ui-text-1); paint-order: stroke; stroke: var(--abai-ui-bg-2); stroke-width: 3px; stroke-linejoin: round; cursor: pointer; }
+.rm-blk--dev ellipse { stroke: var(--abai-ui-warning); stroke-width: 1.5; }
+.rm-blk--attn ellipse { stroke: var(--abai-ui-warning); stroke-width: 1; stroke-dasharray: none; stroke-opacity: .7; }
+.rm-blk.is-sel ellipse { stroke: var(--abai-ui-primary); stroke-width: 2; }
+.rm-blk.is-dim { opacity: .45; }
+.rm-meas rect { stroke: var(--abai-ui-text-1); stroke-width: 1.2; }
+.rm-measl { font-size: 10px; font-weight: 600; fill: var(--abai-ui-text-1); paint-order: stroke; stroke: var(--abai-ui-bg-2); stroke-width: 3px; stroke-linejoin: round; }
+.rm-pt { cursor: pointer; }
+.rm-pt circle { fill: var(--abai-ui-bg-2); stroke: var(--abai-ui-text-2); stroke-width: 1.5; }
+.rm-pt.is-pick circle { fill: var(--abai-ui-bg-1); stroke: var(--abai-ui-text-1); stroke-width: 2; }
+.rm-pt.is-sel circle { stroke: var(--abai-ui-primary); stroke-width: 3; }
+.rm-pt text { font-size: 11px; font-weight: 700; fill: var(--abai-ui-text-1); pointer-events: none; }
+
+.rm-leg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; margin-top: 10px; font-size: 11px; color: var(--abai-ui-text-2); }
+.rm-leg__scale { width: 330px; }
+.rm-leg__cap { font-size: 11px; font-weight: 600; color: var(--abai-ui-text-1); margin-bottom: 4px; }
+.rm-leg__bar { position: relative; height: 10px; border-radius: 2px; border: 1px solid var(--abai-ui-border-2); }
+.rm-leg__dead { position: absolute; top: -3px; bottom: -3px; border-left: 1px solid var(--abai-ui-text-2); border-right: 1px solid var(--abai-ui-text-2); }
+.rm-leg__ticks { position: relative; height: 14px; }
+.rm-leg__ticks span { position: absolute; transform: translateX(-50%); top: 1px; font-size: 10px; font-variant-numeric: tabular-nums; color: var(--abai-ui-text-2); }
+.rm-leg__ends { display: flex; justify-content: space-between; font-size: 10px; }
+.rm-leg__keys { display: flex; flex-wrap: wrap; gap: 4px 14px; max-width: 560px; }
+.rm-leg__keys span { display: inline-flex; align-items: center; gap: 5px; }
+.rm-k { display: inline-block; width: 9px; height: 9px; }
+.rm-k--meas { border: 1.2px solid var(--abai-ui-text-1); background: var(--abai-ui-bg-6); }
+.rm-k--field { width: 16px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--abai-viz-loss), var(--abai-ui-bg-6), var(--abai-viz-cat-1)); }
+.rm-k--prod { width: 7px; height: 7px; border-radius: 50%; background: var(--abai-viz-context); }
+.rm-k--inj { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid var(--abai-viz-context); }
+.rm-k--iso { width: 16px; height: 0; border-top: 1px solid var(--abai-ui-text-2); }
+.rm-k--pick { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--abai-ui-text-1); }
+.rm-k--cand { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--abai-ui-text-2); }
+
+/* ---------- Наземная инфраструктура: схема ---------- */
+.is-wrap { position: relative; width: 100%; }
+.is-wrap svg { display: block; }
+.is-lane { font-size: 11px; font-weight: 600; fill: var(--abai-ui-text-2); letter-spacing: .4px; }
+.is-node rect { fill: var(--abai-ui-bg-4); stroke: var(--abai-ui-border-2); stroke-width: 1; }
+.is-node { cursor: pointer; }
+.is-node:hover rect { stroke: var(--abai-ui-text-2); }
+.is-node.is-sel rect { stroke: var(--abai-ui-primary); stroke-width: 2; }
+.is-node.is-ext rect { stroke-width: 2; stroke: var(--abai-ui-text-2); }
+.is-t { font-size: 12px; font-weight: 600; fill: var(--abai-ui-text-1); }
+.is-s { font-size: 10px; fill: var(--abai-ui-text-2); font-variant-numeric: tabular-nums; }
+.is-chip rect { fill: var(--abai-ui-bg-4); stroke: var(--abai-ui-border-2); stroke-width: 1; }
+.is-chip { cursor: pointer; }
+.is-chip:hover rect { stroke: var(--abai-ui-text-2); }
+.is-chip.is-sel rect { stroke: var(--abai-ui-primary); stroke-width: 2; }
+.is-chip text { font-size: 10px; fill: var(--abai-ui-text-1); font-variant-numeric: tabular-nums; }
+.is-pipe { fill: none; stroke: var(--abai-ui-text-2); stroke-opacity: .7; stroke-linejoin: round; }
+.is-pipe--dev { stroke: var(--abai-ui-warning); stroke-opacity: 1; }
+.is-chip-dev { fill: none; stroke: var(--abai-ui-warning); stroke-width: 1.5; stroke-dasharray: 3 2; pointer-events: none; }
+.is-pipe--alarm { stroke: var(--abai-ui-danger); stroke-opacity: 1; }
+.is-flow { font-size: 10px; fill: var(--abai-ui-text-2); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--abai-ui-bg-3); stroke-width: 3px; }
+.is-flag { font-size: 10px; font-weight: 600; fill: var(--abai-viz-warning-text); paint-order: stroke; stroke: var(--abai-ui-bg-3); stroke-width: 3px; }
+.is-flag--alarm { fill: var(--abai-viz-danger-text); }
+.is-m--dev { fill: var(--abai-ui-warning); }
+.is-m--alarm { fill: var(--abai-ui-danger); }
+.is-m--attn { fill: none; stroke: var(--abai-ui-warning); stroke-width: 1.5; }
+.is-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 11px; color: var(--abai-ui-text-2); }
+.is-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.is-leg i.l { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--abai-ui-text-2); }
+.is-leg i.l--dev { border-top-color: var(--abai-ui-warning); }
+.inf-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--abai-ui-text-2); }
+.inf-sum b { color: var(--abai-ui-text-1); }

@@ -1,0 +1,150 @@
+/* Стартовые экраны ролей (уровень 1). Токены ABAI, цвет — только у отклонений (ISA-101). */
+.sum { padding: 12px 16px 32px; max-width: 1760px; width: 100%; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-family: var(--abai-ui-font-family); color: var(--abai-ui-text-1); }
+.sum-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 40px; }
+.sum-head__t { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.sum-title { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; color: var(--abai-ui-text-1); }
+.sum-sub { font-size: 12px; color: var(--abai-ui-text-2); }
+.sum-status { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sum-si { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-md); background: var(--abai-ui-bg-3); font-size: 12px; color: var(--abai-ui-text-2); font-family: inherit; }
+.sum-si__n { color: var(--abai-ui-text-1); font-size: 14px; font-weight: 600; }
+.sum-si--btn { cursor: pointer; }
+.sum-si--btn:hover { background: var(--abai-ui-bg-5); }
+.sum-si--btn.is-on { border-color: var(--abai-ui-primary); background: var(--abai-ui-primary-soft); color: var(--abai-ui-text-1); }
+
+.sum-row { display: grid; gap: 10px; min-width: 0; }
+.sum-row > * { min-width: 0; }
+.sum-block { background: var(--abai-ui-bg-3); border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-lg); display: flex; flex-direction: column; min-width: 0; }
+.sum-block__head { display: flex; align-items: center; gap: 10px; padding: 9px 14px 0; min-height: 26px; flex-wrap: wrap; }
+.sum-block__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--abai-ui-text-1); }
+.sum-block__meta { font-size: 11px; color: var(--abai-ui-text-2); }
+.sum-block__right { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
+.sum-block__body { padding: 8px 14px 10px; min-width: 0; flex: 1; }
+.sum-block__foot { display: flex; align-items: center; gap: 12px; padding: 0 14px 10px; font-size: 12px; }
+.sum-block__body > .viz { margin-top: 0; }
+.sum-all, .sum-link { color: var(--abai-ui-primary-text); text-decoration: none; }
+.sum-all { font-weight: 600; }
+.sum-all:hover, .sum-link:hover { text-decoration: underline; }
+.sum-neg { color: var(--abai-viz-warning-text); }
+.sum-ctx { font-size: 12px; color: var(--abai-ui-text-2); padding: 0 0 8px; line-height: 1.45; }
+.sum-empty { padding: 10px 0; color: var(--abai-ui-text-2); font-size: 12px; }
+.sum-note { font-size: 11px; color: var(--abai-ui-text-2); }
+
+/* ПБ и ООС — одна строка */
+.sum-hse { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 7px 14px; background: var(--abai-ui-bg-3); border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-lg); font-size: 12px; }
+.sum-hse__h { font-weight: 600; color: var(--abai-ui-text-1); }
+.sum-hse__ev { color: var(--abai-ui-text-1); }
+
+/* Шкала и строки фактов добычи */
+.sum-scale { width: 100%; margin-top: 2px; }
+.sum-facts { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--abai-ui-text-2); line-height: 1.4; }
+.sum-facts b { color: var(--abai-ui-text-1); font-weight: 600; }
+.sum-facts b.sum-neg { color: var(--abai-viz-warning-text); }
+.sum-collab { font-size: 10px; line-height: 12px; color: var(--abai-ui-text-2); text-align: center; padding: 0 2px; overflow-wrap: anywhere; hyphens: auto; }
+.sum-collab.is-exp { color: var(--abai-ui-primary-text); }
+
+/* Лента изменений */
+.sum-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sum-feed li { display: grid; grid-template-columns: 82px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--abai-ui-border-1); font-size: 12px; line-height: 1.4; }
+.sum-feed li:last-child { border-bottom: 0; }
+.sum-feed__t { color: var(--abai-ui-text-2); }
+
+/* Очередь отклонений на Сводке: причина в одну строку */
+.sum-q .dk-cause { max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-q .dk-table td { padding-top: 5px; padding-bottom: 5px; height: 30px; }
+.sum-q .dk-obj { max-width: 250px; }
+
+/* 7 суток вперёд */
+.sum-ahead__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; margin-top: 4px; }
+.sum-ahead__day { display: flex; flex-direction: column; gap: 3px; padding: 0 6px; border-left: 1px solid var(--abai-ui-border-1); font-size: 11px; line-height: 1.35; color: var(--abai-ui-text-2); }
+.sum-ahead__day b { color: var(--abai-ui-text-1); font-size: 11px; }
+
+/* Воронка результата */
+.sum-funnel { display: flex; flex-direction: column; gap: 10px; }
+.sum-funnel__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sum-funnel__step { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-md); background: var(--abai-ui-bg-4); color: var(--abai-ui-text-1); text-decoration: none; position: relative; }
+.sum-funnel__step:hover { background: var(--abai-ui-bg-5); }
+.sum-funnel__step + .sum-funnel__step::before { content: '→'; position: absolute; left: -9px; top: 26px; color: var(--abai-ui-text-2); font-size: 12px; transform: translateX(-50%); }
+.sum-funnel__l { font-size: 11px; color: var(--abai-ui-text-2); }
+.sum-funnel__n { font-size: 20px; line-height: 24px; font-weight: 600; }
+.sum-funnel__bar { display: block; height: 6px; border-radius: 2px; background: var(--abai-ui-bg-6); overflow: hidden; }
+.sum-funnel__bar i { display: block; height: 100%; background: var(--abai-viz-context); }
+.sum-funnel__eff { font-size: 12px; font-weight: 600; color: var(--abai-ui-text-1); }
+.sum-funnel__foot { font-size: 12px; color: var(--abai-ui-text-2); }
+.sum-funnel__foot b { color: var(--abai-ui-text-1); }
+.sum-funnel.is-compact .sum-funnel__n { font-size: 18px; }
+
+/* ЦИО */
+.sum-cio .sum-row--a { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.sum-cio .sum-row--b { grid-template-columns: minmax(0, 8.2fr) minmax(0, 3.8fr); }
+.sum-cio .sum-row--c { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.sum-q .dk-table td { white-space: nowrap; }
+.sum-q .dk-obj, .sum-q .dk-cause, .sum-q td:has(.dk-stage) { overflow: hidden; text-overflow: ellipsis; }
+.sum-q .dk-obj { max-width: 200px; }
+.sum-q .dk-cause { max-width: 150px; }
+.sum-q td:has(.dk-stage) { max-width: 215px; }
+.sum-q .dk-table td:nth-last-child(2) { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.sum-q .dk-table th, .sum-q .dk-table td { padding-left: 8px; padding-right: 8px; }
+.sum-q .dk-table td .xs.mu { display: none; }
+
+/* Департаменты: решения с раскрытием на месте */
+.sum-decs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sum-dec { border-bottom: 1px solid var(--abai-ui-border-1); }
+.sum-dec:last-child { border-bottom: 0; }
+.sum-dec.is-open { background: var(--abai-ui-bg-4); border-radius: var(--abai-ui-radius-md); }
+.sum-dec__row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 6px; }
+.sum-dec__tog { width: 22px; height: 22px; border: 0; background: none; color: var(--abai-ui-text-2); cursor: pointer; font-size: 12px; padding: 0; }
+.sum-dec__main { min-width: 0; cursor: pointer; }
+.sum-dec__title { font-size: 13px; font-weight: 600; color: var(--abai-ui-text-1); }
+.sum-dec__dept { margin-left: 10px; font-size: 11px; font-weight: 400; color: var(--abai-ui-text-2); }
+.sum-dec__econ { margin-top: 2px; font-size: 12px; color: var(--abai-ui-text-2); }
+.sum-dec__econ b { color: var(--abai-ui-text-1); font-weight: 600; }
+.sum-dec__act { display: flex; align-items: center; gap: 6px; }
+.sum-dec__sed { font-size: 10px; color: var(--abai-ui-text-2); width: 64px; line-height: 1.2; }
+.sum-dec__more { padding: 0 12px 12px 38px; }
+.sum-kv { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 5px 12px; margin: 0; font-size: 12px; }
+.sum-kv dt { color: var(--abai-ui-text-2); }
+.sum-kv dd { margin: 0; color: var(--abai-ui-text-1); }
+.sum-esc { color: var(--abai-viz-warning-text); font-weight: 600; font-size: 12px; }
+.sum-done { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 8px; margin-top: 4px; border-top: 1px solid var(--abai-ui-border-1); font-size: 12px; color: var(--abai-ui-text-1); }
+.sum-row--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sum-progs { display: flex; flex-direction: column; gap: 10px; }
+.sum-prog { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 12px; align-items: center; color: var(--abai-ui-text-1); text-decoration: none; padding: 4px 6px; border-radius: var(--abai-ui-radius-md); }
+.sum-prog:hover { background: var(--abai-ui-bg-5); }
+.sum-prog__n { font-size: 12px; font-weight: 600; }
+.sum-prog__x { grid-column: 2; font-size: 11px; color: var(--abai-ui-text-2); }
+.sum-feed--plain li { grid-template-columns: 130px 1fr; }
+
+/* НГДУ */
+.sum-row--n1 { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.sum-tbl td { padding-top: 5px; padding-bottom: 5px; height: 30px; }
+.sum-tbl .sum-ell { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-tbl tr.sum-sub td { background: var(--abai-ui-bg-4); font-size: 11.5px; }
+.sum-tbl tr.sum-sub td:first-child { padding-left: 26px; }
+.sum-tasks tr.is-done td { color: var(--abai-ui-text-2); }
+.sum-task { line-height: 1.35; }
+.sum-chk { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1.5px solid var(--abai-ui-text-2); border-radius: 3px; font-size: 10px; line-height: 1; color: var(--abai-ui-text-1); }
+.sum-chk.is-on { border-color: var(--abai-ui-text-2); background: var(--abai-ui-bg-6); }
+.sum-tbl a.sum-link { white-space: nowrap; }
+
+/* КМГ */
+.sum-dzo-t td { vertical-align: top; padding-top: 8px; padding-bottom: 8px; }
+.sum-dzo-t td .xs { font-size: 11px; margin-top: 2px; }
+.sum-dzo-t .bullet__ref { display: none; }
+.sum-off td { color: var(--abai-ui-text-2); background: var(--abai-ui-bg-4); font-size: 12px; }
+.sum-row--k { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); }
+.sum-eff { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: 12px; }
+.sum-eff__l { color: var(--abai-ui-text-2); }
+.sum-eff__v { color: var(--abai-ui-text-2); }
+.sum-eff__v b { color: var(--abai-ui-text-1); }
+.sum-lines { gap: 10px; margin: 0; }
+.sum-lines b { color: var(--abai-ui-text-1); }
+
+/* Подрядчик */
+.sum-wait { color: var(--abai-ui-text-2); font-style: italic; }
+.sum-hours { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--abai-ui-text-2); }
+.sum-hours b { color: var(--abai-ui-text-1); }
+
+.sum-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 10px; align-items: start; }
+.sum-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sum-ngdu .sum-tbl .sum-ell { max-width: 175px; }
+.sum-ngdu .sum-tbl th, .sum-ngdu .sum-tbl td { padding-left: 8px; padding-right: 8px; }

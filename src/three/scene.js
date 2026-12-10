@@ -7,7 +7,7 @@ const W = FIELD.W, D = FIELD.D, H = FIELD.H;
 const X0 = -W / 2, X1 = W / 2, Z0 = -D / 2, Z1 = D / 2;
 
 export const STATUS_COLOR = {
-  work: '#2e9d6c', warn: '#e7a01b', alarm: '#e5484d', repair: '#5b6cf0', stop: '#98a3b3', inj: '#2f7de1', drill: '#1f5fd1',
+  work: '#8a94a6', warn: '#e7a01b', alarm: '#e5484d', repair: '#6f86b8', stop: '#5b6474', inj: '#4f7fbf', drill: '#3a82dc', // ISA-101: норма — серая, цвет — только отклонение
 };
 
 // Границы слоёв (сверху вниз)

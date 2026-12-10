@@ -170,7 +170,7 @@ export function Header() {
       <span class="vsep" />
       <Nav />
       <div class="right">
-        <ScopeSelect />
+        {role.value !== 'contractor' && <ScopeSelect />}
         <label class="search"><Icon n="search" s={13} /><input placeholder="Скважина, узел, блок" aria-label="Поиск объекта" onKeyDown={(e) => { if (e.key === 'Enter') { const v = e.target.value.replace(/\D/g, ''); if (v && WELL['w' + v]) { go('/well/' + v); e.target.value = ''; } else if (v) toast({ role: role.value, title: `Скважина ${v} не найдена в фонде пилота`, text: 'Проверьте номер', ms: 4000 }); } }} /></label>
         {role.value !== 'contractor' && <a class="data-ind" href={href('/data')} title="Свежесть и качество данных"><i class={`data-ind__dot ${DQ.remarks ? 'is-warn' : ''}`} />Данные на {DATA_AT}{DQ.remarks ? ` · ${DQ.remarks} замечания` : ''}</a>}
         <div style={{ position: 'relative' }}>

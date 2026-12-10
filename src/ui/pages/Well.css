@@ -1,0 +1,101 @@
+/* «Скважины» и карточка скважины 360. Цвет — только у отклонений (ISA-101), подписи — text-2. */
+.wl-tb { display: flex; align-items: center; gap: 10px; }
+.wl-search { width: 170px; height: 30px; box-sizing: border-box; }
+.wl-side-sel { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px 2px; }
+.wl-side-sel select { width: 100%; height: 30px; box-sizing: border-box; }
+
+.wl-reg-scroll { overflow-x: auto; }
+.wl-table td { vertical-align: middle; }
+.wl-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.wl-table th.sortable:hover { color: var(--abai-ui-text-1) !important; }
+.wl-sort { margin-left: 4px; font-size: 9px; color: var(--abai-ui-primary-text); }
+.wl-num { color: var(--abai-ui-text-1); font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
+.wl-num:hover { text-decoration: underline; }
+.wl-sub { display: block; color: var(--abai-ui-text-2); font-size: 11px; font-weight: 400; }
+.wl-table .wl-sub { display: inline; margin-left: 8px; }
+.wl-state { display: inline-flex; align-items: center; gap: 6px; color: var(--abai-ui-text-2); }
+.wl-state.is-dev { color: var(--abai-ui-text-1); }
+.wl-oil { display: inline-flex; align-items: center; gap: 10px; }
+.wl-oil .num { min-width: 78px; }
+.wl-age { display: inline-flex; align-items: center; gap: 4px; }
+.wl-age.is-old { color: var(--abai-ui-text-1); font-weight: 600; }
+.wl-dev { color: var(--abai-ui-text-1); text-decoration: none; }
+.wl-dev:hover { text-decoration: underline; }
+.wl-flag { color: var(--abai-viz-warning-text); }
+.wl-empty { min-height: 160px; gap: 10px; color: var(--abai-ui-text-2); font-size: 12px; }
+.wl-pager { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--abai-ui-border-1); font-size: 12px; }
+.wl-pages { display: flex; gap: 4px; margin-left: auto; }
+.wl-pages .abai-button { min-width: 30px; justify-content: center; }
+
+.wl-mapcard > .bd { padding: 0; }
+.wl-mapcard { overflow: hidden; }
+.wl-leg { display: inline-flex; align-items: center; gap: 6px; }
+
+.wl-preview { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+.wl-preview__hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wl-preview__hd h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--abai-ui-text-1); }
+.wl-preview__st { font-size: 12px; }
+.wl-preview__dev { display: flex; flex-direction: column; gap: 3px; font-size: 12px; padding-top: 8px; border-top: 1px solid var(--abai-ui-border-1); }
+.wl-prow { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 12px; }
+.wl-prow__l { color: var(--abai-ui-text-2); font-size: 11px; }
+.wl-prow__v { min-width: 0; color: var(--abai-ui-text-1); }
+
+.wl-mech { display: flex; flex-direction: column; gap: 12px; }
+.wl-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.wl-mech .card > .bd.wl-two { gap: 24px; }
+.wl-kv td { vertical-align: middle; }
+.wl-kv td:nth-child(2) { width: 46%; }
+.wl-pad { padding: 4px 14px 10px; }
+.wl-energy { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+
+/* ---------- Карточка скважины ---------- */
+.wc-head { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.wc-head__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wc-head__id { display: flex; align-items: baseline; gap: 14px; }
+.wc-head__id h1 { margin: 0; font-size: 20px; font-weight: 600; color: var(--abai-ui-text-1); font-variant-numeric: tabular-nums; }
+.wc-head__id .wl-state { font-size: 13px; }
+.wc-head__act { display: flex; gap: 8px; }
+.wc-pass { color: var(--abai-ui-text-2); font-size: 12px; }
+.wc-line { display: grid; grid-template-columns: 170px minmax(0, auto) minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 7px 10px; border: 1px solid var(--abai-ui-border-1); border-radius: var(--abai-ui-radius-md); background: var(--abai-ui-bg-4); font-size: 12px; }
+.wc-line__k { color: var(--abai-ui-text-2); font-size: 11px; }
+.wc-line__v { color: var(--abai-ui-text-1); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+a.wc-line__v:hover { text-decoration: underline; }
+.wc-line__m { color: var(--abai-ui-text-2); }
+.wc-line__go { color: var(--abai-ui-primary-text); text-decoration: none; white-space: nowrap; font-size: 12px; }
+.wc-line__go:hover { text-decoration: underline; }
+.wc-eff { display: inline-flex; align-items: center; gap: 10px; }
+.wc-eff .bullet { width: 210px; }
+.wc-tabs { margin: 0 2px; }
+
+.wc-grid { display: grid; grid-template-columns: 380px 360px minmax(0, 1fr); gap: 12px; align-items: start; }
+.wc-grid--inj { grid-template-columns: 460px minmax(0, 1fr); }
+.wc-events { grid-column: 1 / 3; }
+.wc-grid .wc-trends { grid-row: span 2; }
+.wc-grid--inj .wc-trends { grid-row: auto; }
+.wc-rows { display: flex; flex-direction: column; gap: 10px; }
+.wc-rrow { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: center; }
+.wc-rrow__l { color: var(--abai-ui-text-2); font-size: 11px; display: flex; flex-direction: column; gap: 1px; }
+.wc-rrow__n { color: var(--abai-ui-text-2); font-size: 10px; opacity: .8; }
+.wc-rrow__v { min-width: 0; font-size: 12px; color: var(--abai-ui-text-1); }
+.wc-ages { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--abai-ui-border-1); font-size: 12px; color: var(--abai-ui-text-1); }
+.wc-ages span { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.wc-sub2 { color: var(--abai-ui-text-2); font-size: 10px; }
+.wc-cls { display: inline-flex; align-items: center; gap: 6px; }
+.wc-trends__b { display: flex; flex-direction: column; gap: 10px; }
+.wc-spr { grid-column: 1 / -1; margin: 0; }
+
+.wc-constr { display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 12px; align-items: start; }
+.wc-hist td { vertical-align: middle; }
+.wc-hist tr.wc-cur td { background: var(--abai-ui-bg-4); }
+.wc-effect { display: inline-flex; align-items: center; gap: 8px; }
+.wc-effect .bullet { width: 110px; }
+.wc-note { padding: 10px 12px; margin: 0; }
+.wc-diag { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 12px; align-items: start; }
+.wc-p { margin: 8px 0 0; font-size: 12px; color: var(--abai-ui-text-1); line-height: 1.45; }
+.wc-facts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--abai-ui-text-1); }
+.wc-facts li { display: flex; align-items: baseline; gap: 6px; }
+.wc-nf { min-height: 180px; gap: 12px; color: var(--abai-ui-text-1); font-size: 13px; }
+.wl-nowrap td { white-space: nowrap; }
+.wl-kv td:first-child { white-space: nowrap; }
+.wl-state { white-space: nowrap; }
+.wl-energy { justify-content: center; }
