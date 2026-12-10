@@ -88,9 +88,9 @@ const mk = (dark) => createTheme({
     // AbaiToggle
     MuiSwitch: {
       styleOverrides: {
-        root: { width: 28, height: 15, padding: 0, margin: '0 8px', overflow: 'visible' },
-        switchBase: { padding: 2, '&.Mui-checked': { transform: 'translateX(13px)', color: '#fff' }, '&.Mui-checked + .MuiSwitch-track': { background: V('primary'), borderColor: V('primary'), opacity: 1 } },
-        thumb: { width: 11, height: 11, boxShadow: 'none', color: '#fff' },
+        root: { width: 28, height: 16, padding: 0, margin: '0 8px', overflow: 'visible', flexShrink: 0, '&.MuiSwitch-sizeSmall': { width: 28, height: 16, padding: 0 }, '& .MuiSwitch-switchBase, &.MuiSwitch-sizeSmall .MuiSwitch-switchBase': { padding: 0, top: 2, left: 2, margin: 0 }, '& .MuiSwitch-thumb, &.MuiSwitch-sizeSmall .MuiSwitch-thumb': { width: 12, height: 12 }, '& .MuiSwitch-switchBase.Mui-checked': { transform: 'translateX(12px)' } },
+        switchBase: { padding: 0, '&.Mui-checked': { transform: 'translateX(12px)', color: '#fff' }, '&.Mui-checked + .MuiSwitch-track': { background: V('primary'), borderColor: V('primary'), opacity: 1 } },
+        thumb: { width: 12, height: 12, boxShadow: 'none', color: '#fff' },
         track: { borderRadius: 8, background: V('bg-5'), border: `1px solid ${V('border-2')}`, opacity: 1, boxSizing: 'border-box' },
       },
     },
